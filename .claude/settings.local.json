@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(git branch *)",
+      "Bash(git mv *)",
+      "Bash(cp configs/config.example.yaml configs/config.yaml)"
+    ]
+  }
+}
