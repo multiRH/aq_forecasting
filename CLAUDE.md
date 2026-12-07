@@ -4,51 +4,45 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Air-quality forecasting (multi-step CO2 forecasts per monitoring station from sensor time series). The package `src/aq_forecasting/` is still a scaffold: `main()` is a placeholder. Project tooling is in place (tests, pre-commit mirrored by CI, two docs sites, metadata files); the forecasting pipeline has not been ported yet.
+Air-quality forecasting: multi-step CO2 forecasts per indoor monitoring station (features TEM, HUM, VOC; LSTM models in PyTorch; Optuna tuning; optional MLflow). The legacy `aq_edge` code, the root scripts `main.py` / `hyperparameter_optuna.py` and the notebook functions were **moved unchanged** into `src/aq_forecasting/` (only import paths and a `main(config=None)` wrapper changed); `src/aq_forecasting/main.py` is the only new pipeline code. A review found bugs that are **documented, not fixed**: see `docs/dev/design.md` ("Known issues", IDs H1–H7, M1–M13, L1–L9). Fix them in separate, focused changes, each with a test; never silently "improve" moved code while doing something else.
 
-`.temp/` (git-ignored) holds the **previous implementation, `aq_edge`**, which is the reference to port from. It also contains raw/processed station data (`.temp/data/air/...`) and a `.env`: never commit anything from `.temp/` and do not read or print the `.env`.
+`.temp/` (git-ignored) still holds the original legacy project and the station data (`.temp/data/air/...`) plus a `.env`: never commit anything from `.temp/` and do not read or print the `.env`.
 
 ## Commands
 
-Python 3.12, managed with `uv` (build backend `uv_build`, src layout). Groups: `dev` (default) and `docs`.
+Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default) and `docs`. `torch` comes from the PyTorch CPU index (`[tool.uv.sources]`, not on macOS).
 
-- `uv sync --all-groups`: install everything; `uv add <pkg>` / `uv add --group dev <pkg>` to add dependencies
-- `uv run pre-commit install`: installs the pre-commit, commit-msg and prepare-commit-msg hooks
-- `uv run pre-commit run --all-files`: **the same checks CI runs** (ruff check/format, file checks, `uv lock --check`, pytest, both docs builds with `--strict`)
-- `uv run pytest`: tests with coverage; one test: `uv run pytest tests/test_package.py::test_main_prints_greeting`; `-m safety` for release-blocking invariant tests
-- `uv run ruff check . --fix` and `uv run ruff format .`
+- `uv sync --all-groups`; `uv run pre-commit install` (pre-commit, commit-msg, prepare-commit-msg hooks)
+- `uv run pre-commit run --all-files`: **the same checks CI runs** (ruff check/format, file checks, `uv lock --check`, pytest, both docs builds `--strict`)
+- `uv run pytest`; one test: `uv run pytest tests/test_main.py::test_main_runs_steps_in_order_with_overrides`; `--no-cov` for speed
+- `uv run aq-forecasting --help`; e.g. `--steps prepare optuna --station UTEC --optuna.n_trials 20`
+- Smoke run on the real data without touching the repo: `--prepare.consolidated_dir .temp/data/air/consolidated --prepare.processed_dir <scratch dir> --prepare.stations "[UTEC]"`; for Optuna also `--data.data_path <scratch>/{station}_processed_features.parquet --mlflow.enabled false --optuna.n_trials 1 --optuna.search_space.num_epochs.low 1 --optuna.search_space.num_epochs.high 2 --optuna.search_space.num_epochs.step 1` and run from a scratch cwd (Optuna and plots write relative to cwd)
 - `uv run mkdocs serve` (user guide) / `uv run mkdocs serve -f mkdocs.dev.yml` (developer docs)
-- `uv run python scripts/token_usage.py [--branch B]`: Claude Code token usage of a branch, read from the local transcripts, as a CHANGELOG line
-- `uv run aq-forecasting`: console script → `aq_forecasting:main`
+- `uv run python scripts/token_usage.py [--branch B]`: Claude Code token usage of a branch for the CHANGELOG
 
-## Repository layout and tooling
+## Architecture
 
-- **Tests** in `tests/` (`pythonpath = ["."]`, so `scripts.*` and `setup_project` are importable). `tests/test_metadata.py` keeps `CITATION.cff`, `pyproject.toml`, `CHANGELOG.md`, `LICENSE` and `CONTRIBUTORS.md` consistent: bump versions in `pyproject.toml`, `src/aq_forecasting/__init__.py` (`__version__`) and `CITATION.cff` together.
-- **Hooks**: all tools run as `repo: local` hooks via `uv run --frozen`, so versions come from `uv.lock`. CI (`.github/workflows/ci.yml`, Ubuntu + Windows) runs `pre-commit run --all-files` and checks the PR title with `scripts/check_commit_msg.py` (mirror of the commit-msg hook). New checks go into `.pre-commit-config.yaml`, not into the workflow.
-- **Claude co-authorship**: `scripts/add_claude_coauthor.py` (prepare-commit-msg hook) appends `Co-Authored-By: Claude <noreply@anthropic.com>` when `CLAUDECODE=1`; don't add the trailer twice by hand if the hooks are installed (the hook skips duplicates anyway).
-- **Docs**: two MkDocs Material sites sharing `docs/`. `mkdocs.yml` + `docs/user/` = user guide for non-programmers → GitHub Pages (`.github/workflows/pages.yml`). `mkdocs.dev.yml` + `docs/dev/` = architecture, set-up, usage, API reference (mkdocstrings, Google docstrings) → Read the Docs (`.readthedocs.yaml`). Root files (CHANGELOG, CONTRIBUTING, DISCLAIMER, CITATION, LICENSE, CONTRIBUTORS) are included with `--8<--` snippets, so links inside them must be absolute URLs (strict builds fail on relative ones).
-- Ruff: line length 100, rules incl. pydocstyle (Google); `tests/` exempt from docstring rules.
+- **CLI** `aq_forecasting.main`: `parse_args` takes `--config` (default `configs/config.yaml`) and `--steps` (`consolidate`, `prepare`, `optuna`, `train`); all other args go to `ConfigHandler(config, argv=rest)`, which adds one option per leaf config key (`--section.key VALUE`, YAML-parsed, leaf keys only), the alias `--station`, and `--best-params`. Steps dispatch through the `RUNNERS` dict; `prepare` loops over `prepare.stations` (logic of `data_processing.ipynb`: resample → `cleaning.process_outliers` → short gaps → medium gaps → `features.generate_features`), `optuna`/`train` call `training.hyperparameter_optuna.main(config)` / `training.train.main(config)` for `data.station`.
+- **`ConfigHandler(argv=None)` parses `sys.argv`** (known issue M6): in notebooks, tests and library code always pass `argv=[]`.
+- `datautils.preprocessing.prepare_data`: timestamp split (train ≤ `train_end` < val ≤ `val_end` < test), scaler fitted on train only, `create_sequences` by row position (does not respect time gaps: H2), DataLoaders.
+- `utils.logging.LoggerHandler` writes `artifacts/<module>_<time>.log` at the repo root (path derived from `__file__`); module-level loggers create files at import.
+- Module origins and the two duplicated names (`plot_dataframes`, `plot_distributions` in different modules) are listed in `docs/dev/design.md`.
+- Notebooks in `notebooks/` contain no function definitions; they import from the package and use `../data/...` paths. Commit them with outputs cleared (outputs can contain station data).
 
-## Legacy architecture (`.temp/`, to be ported)
+## Conventions
 
-Config-driven pipeline, settings in `.temp/config.yaml`: one `station` (e.g. `UTEC`, `PFM`, `PGB`, `PLIB`, `USAM`, `APLAN`, `MHH`), features `TEM/HUM/VOC`, target `CO2`; 36 input steps → 12 output steps; **temporal split by fixed timestamps** (`train_end_timestamp` < `val_end_timestamp`, test afterwards); scaler `standard|minmax|robust`; model `BaseLSTM` or `AttentionLSTM`; early stopping, ReduceLROnPlateau, grad clipping; `optuna.search_space` (maximise validation R²).
-
-Flow: `datautils/consolidate_air_station_files.py` → `datautils/preprocessing.py::prepare_data` (load → split → scale on train → `create_sequences` → DataLoaders) → `modelzoo/lstm.py`, `modelzoo/model_factory.py` (`ModelFactory`, `EarlyStopping`) → `evaluation/metrics.py::calculate_horizon_metrics` → `utils/visualization.py`, `datautils/reporting.py`. Support: `utils/config.py` (`ConfigHandler`), `utils/logging.py` (`LoggerHandler`), `utils/mlflow_handler.py`. Entry points `.temp/main.py`, `.temp/hyperparameter_optuna.py`; `.temp/colab/` for Colab + Drive + MLflow. Porting needs `torch`, `scikit-learn`, `numpy`, `pyyaml`, `optuna`, `mlflow`, `scipy`, `seaborn` as runtime dependencies (not added yet).
-
-## Target design (from `.claude/skills/` and `docs/dev/architecture.md`)
-
-Build towards this layout instead of inventing another:
-- `aq_forecasting.data` (`prepare_data`, `make_windows`), `aq_forecasting.forecast` (`latest_window`, `_check_representation`, `features_from_raw`), `helpers.Tracker` (optional MLflow; config, metrics and report files only, never raw series).
-- `scripts/prepare_data.py`, `scripts/train.py` (`--station`), `main.py` (forecast or refusal code in `outputs/forecasts/*_refused.json`).
-- Invariants with release-blocking tests (marker `safety`) in `tests/test_data.py` / `tests/test_forecast.py`: **INV-1** no leakage (fixed UTC cut-offs, train-only scalers, windows never cross a split or time gap, past-only features, tuning on validation only); **INV-4** a forecast uses only a complete, contiguous, latest window with the checkpoint's feature config and cleaning bounds.
-- Evaluation per horizon (1–12) and per station against a **persistence baseline** (skill score > 0). Runs in `outputs/runs/{STATION}_{time}/` (git-ignored); committed summaries in `reports/eval/{STATION}/latest/` and `reports/eval/history.csv`; checkpoints carry `config_hash`, `representation_hash`, `data_hash`, `weights_hash`, `git_commit`.
-- Station data stays outside the repository (paths only from the config).
-
-Use `/data-check` when data flows change, `/eval-check` for model/data/threshold changes, `/release-check` before a PR.
+- The moved legacy modules (`src/aq_forecasting/{datautils,modelzoo,evaluation,utils,training}/*.py`) and `notebooks/*.ipynb` are exempt from ruff lint and format (`pyproject.toml`) to keep them as moved; new code (`main.py`, `scripts/`, `tests/`) is fully linted (Google docstrings, line length 100). Remove a module from the exemption when refactoring it.
+- Known bugs are pinned by `@pytest.mark.xfail(strict=True, reason="Known bug <ID>: ...")`; when fixing the bug, remove the marker (the strict xfail fails once the bug is fixed).
+- Tests use synthetic data only (`tests/conftest.py::station_frame`); never real station data.
+- Versions: bump `pyproject.toml`, `src/aq_forecasting/__init__.py` and `CITATION.cff` together (`tests/test_metadata.py` checks).
+- Docs: user guide `mkdocs.yml` + `docs/user/` → GitHub Pages; developer docs `mkdocs.dev.yml` + `docs/dev/` (architecture, design with mermaid, API via mkdocstrings) → Read the Docs. Root files are included with `--8<--` snippets, so their links must be absolute URLs.
+- Prompts: every prompt is versioned in `.claude/prompts/<UTC date>.md` by the `UserPromptSubmit` hook (`scripts/log_prompt.py`, `.claude/settings.json`). Messages sent mid-turn and answers to questions are not captured by the hook: add them by hand before committing.
+- Claude co-authorship: the prepare-commit-msg hook adds `Co-Authored-By: Claude` when `CLAUDECODE=1`.
 
 ## Git and PR workflow
 
-- `.claude/settings.json` denies pushing to `main`, force pushes and remote branch deletion: work on a branch (`feat/…`, `fix/…`, `docs/…`, `chore/…`).
-- Conventional Commits subjects (enforced by the commit-msg hook and the PR-title check), signed off (`git commit -s`).
-- **Before opening a PR**, update in the same branch: `.gitignore`, `CLAUDE.md`, `README.md` and `CHANGELOG.md` (entry under `[Unreleased]` plus a Development metrics row: PR, commits, output of `scripts/token_usage.py`). Also update `docs/user` / `docs/dev` when behaviour changes. Ask the user before pushing or opening the PR; never merge.
-- Ask before deleting files, including `git rm --cached`.
+- `.claude/settings.json` denies pushing to `main`, force pushes and remote branch deletion: work on a branch (`feat/…`, `fix/…`, `docs/…`, `refactor/…`, `chore/…`).
+- Conventional Commits subjects (commit-msg hook; CI checks the PR title), signed off (`git commit -s`).
+- **Before opening a PR**, update in the same branch: `.gitignore`, `CLAUDE.md`, `README.md`, `CHANGELOG.md` (entry under `[Unreleased]` plus a Development metrics row with `scripts/token_usage.py` output) and `docs/` when behaviour changes. Ask the user before pushing or opening the PR; never merge.
+- Ask before deleting anything, including `git rm --cached`.
+- Use `/data-check` when data flows change, `/eval-check` for model/data/threshold changes, `/release-check` before a PR.

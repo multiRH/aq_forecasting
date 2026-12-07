@@ -29,6 +29,11 @@ uv run pytest -m safety                          # release-blocking invariant te
 uv run pre-commit run ruff-check --all-files     # one hook
 ```
 
+Lint exemption: the modules moved from `aq_edge` and the notebooks are excluded from
+ruff (`[tool.ruff]` in `pyproject.toml`) so they stay byte-for-byte as moved; remove
+a module from the exemption when it is refactored. Known bugs are pinned by
+`xfail(strict=True)` tests, which fail once the bug is fixed so the marker gets removed.
+
 ## Documentation publishing
 
 | Site | Audience | Config | Published by |

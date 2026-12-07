@@ -10,9 +10,11 @@ readings of a station (CO2, temperature, humidity, VOC), an LSTM model per
 station forecasts the next CO2 values, so a room can be ventilated before the
 air gets stale.
 
-> **Status: in development.** This repository is a fresh scaffold; the
-> forecasting pipeline is being ported from the previous implementation. The
-> package currently installs and runs a placeholder command.
+> **Status: in development.** The previous implementation (`aq_edge`) has been
+> moved into this package unchanged, behind one command. A review found issues
+> that affect the forecast quality; they are listed in the
+> [design doc](https://aq-forecasting.readthedocs.io/en/latest/design/#known-issues-and-improvements)
+> and fixed in follow-up changes.
 
 ## Documentation
 
@@ -29,7 +31,24 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12).
 git clone https://github.com/multiRH/aq_forecasting.git
 cd aq_forecasting
 uv sync
-uv run aq-forecasting
+uv run aq-forecasting --help
+uv run aq-forecasting --steps prepare optuna --station UTEC   # data in data/air/consolidated
+```
+
+Steps: `consolidate` (merge raw exports), `prepare` (clean, fill gaps, features),
+`optuna` (hyperparameter search), `train` (train and test). Settings live in
+[`configs/config.yaml`](configs/config.yaml); any of them can be overridden, e.g.
+`--optuna.n_trials 20`. Station data stays outside git (`data/` is ignored).
+
+## Layout
+
+```text
+configs/config.yaml        pipeline settings
+src/aq_forecasting/        package: main.py (CLI), datautils, modelzoo, training, evaluation, utils
+notebooks/                 exploration notebooks (import from the package)
+tests/                     pytest suite
+docs/user, docs/dev        user guide (GitHub Pages), developer docs (Read the Docs)
+.claude/prompts/           every prompt given to Claude Code, versioned
 ```
 
 ## Development

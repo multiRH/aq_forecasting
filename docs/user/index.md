@@ -9,10 +9,9 @@ High CO2 indoors is a sign of poor ventilation. A forecast lets you act
 use of a room.
 
 !!! warning "Project status: in development"
-    The forecasting pipeline is being rebuilt in this repository. The pages
-    below describe how the tool will be installed and used; steps that are not
-    available yet are marked **coming soon**. The current release only checks
-    that the installation works.
+    The pipeline (data preparation, model tuning, training) runs, but known
+    problems still affect the quality of the forecasts. Use the results for
+    exploration only.
 
 ## What you need
 

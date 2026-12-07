@@ -1,0 +1,218 @@
+"""Command-line entry point of the aq_forecasting pipeline.
+
+Runs the pipeline steps with the settings of a YAML file (default
+``configs/config.yaml``); any setting can be overridden on the command line::
+
+    uv run aq-forecasting                                  # steps from pipeline.steps
+    uv run aq-forecasting --steps prepare                  # data preparation only
+    uv run aq-forecasting --steps optuna --station PGB --optuna.n_trials 20
+    uv run aq-forecasting --steps train --best-params optuna_results/PGB/best.json
+
+Steps, in pipeline order:
+
+- ``consolidate``: merge the raw station exports into ``{station}.csv`` per station.
+- ``prepare``: resample, clean outliers, fill short and medium gaps, generate features
+  and save ``{station}_processed[_features].{csv,parquet}``.
+- ``optuna``: hyperparameter search for ``data.station``.
+- ``train``: train and evaluate one model for ``data.station``.
+"""
+
+from __future__ import annotations
+
+import argparse
+import logging
+import os
+import sys
+from collections.abc import Callable
+
+import pandas as pd
+
+from aq_forecasting.utils.config import ConfigHandler
+from aq_forecasting.utils.logging import LoggerHandler
+
+DEFAULT_CONFIG = "configs/config.yaml"
+STEPS = ("consolidate", "prepare", "optuna", "train")
+DEFAULT_STEPS = ["prepare", "optuna"]
+
+
+def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
+    """Parse the pipeline options; return them and the remaining config overrides."""
+    parser = argparse.ArgumentParser(
+        prog="aq-forecasting",
+        description="Run the aq_forecasting pipeline steps with a YAML configuration.",
+        epilog=(
+            "Any configuration value can be overridden with --<section>.<key> VALUE, "
+            "e.g. --data.station PGB (or --station PGB), --optuna.n_trials 20, "
+            "--logging.level DEBUG. --best-params FILE applies Optuna results."
+        ),
+    )
+    parser.add_argument(
+        "--config", default=DEFAULT_CONFIG, help=f"YAML file (default: {DEFAULT_CONFIG})"
+    )
+    parser.add_argument(
+        "--steps",
+        nargs="+",
+        choices=STEPS,
+        default=None,
+        help="steps to run, in the order given (default: pipeline.steps of the config)",
+    )
+    return parser.parse_known_args(argv)
+
+
+def setup_logging(config: ConfigHandler) -> LoggerHandler:
+    """Create the pipeline logger with the level and name of the ``logging`` section."""
+    level_name = str(config.get("logging.level", "INFO")).upper()
+    level = logging.getLevelName(level_name)
+    if not isinstance(level, int):
+        raise ValueError(f"Unknown logging.level {level_name!r}")
+    return LoggerHandler(config.get("logging.name", "main"), level=level)
+
+
+def resolve_steps(requested: list[str] | None, config: ConfigHandler) -> list[str]:
+    """Return the steps to run: the CLI list, else ``pipeline.steps``, else the default."""
+    steps = list(requested or config.get("pipeline.steps") or DEFAULT_STEPS)
+    unknown = [step for step in steps if step not in STEPS]
+    if unknown:
+        raise ValueError(f"Unknown pipeline steps {unknown}; choose from {list(STEPS)}")
+    return steps
+
+
+def run_consolidate(config: ConfigHandler, logger: LoggerHandler) -> list[str]:
+    """Merge the raw exports of each station in ``prepare.stations``."""
+    from aq_forecasting.datautils.consolidate_air_station_files import consolidate_station_data
+
+    stations = config.get("prepare.stations", [])
+    raw_dir = config.get("prepare.raw_dir")
+    output_dir = config.get("prepare.consolidated_dir")
+    done = [s for s in stations if consolidate_station_data(s, raw_dir, output_dir)]
+    logger.info("Consolidated %d/%d stations: %s", len(done), len(stations), done)
+    if not done:
+        raise RuntimeError(f"No station could be consolidated from {raw_dir!r}")
+    return done
+
+
+def prepare_station(
+    station: str,
+    consolidated_dir: str,
+    processed_dir: str,
+    freq: str = "15min",
+    max_short: int = 2,
+    max_medium: int = 4,
+    window: int = 16,
+) -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Clean one station and generate its features (steps of ``data_processing.ipynb``).
+
+    Writes ``{station}_processed.{csv,parquet}`` and
+    ``{station}_processed_features.{csv,parquet}`` to ``processed_dir``.
+
+    Returns:
+        The NaN counts per processing stage and the feature table.
+    """
+    from aq_forecasting.datautils.cleaning import (
+        fill_short_gaps,
+        impute_medium_gaps,
+        mask_gaps,
+        process_outliers,
+    )
+    from aq_forecasting.datautils.features import generate_features
+
+    os.makedirs(processed_dir, exist_ok=True)
+    filepath = os.path.join(consolidated_dir, f"{station}.csv")
+    df = pd.read_csv(filepath, delimiter=";", parse_dates=["Timestamp"], index_col="Timestamp")
+    raw = df.resample(pd.Timedelta(freq)).mean()
+
+    no_outlier = process_outliers(raw)
+    short_gap_mask = mask_gaps(no_outlier, min_len=0, max_len=max_short)
+    no_gap_short = no_outlier.where(~short_gap_mask, fill_short_gaps(no_outlier, max_len=max_short))
+    medium_gap_mask = mask_gaps(no_outlier, min_len=max_short, max_len=max_medium)
+    no_gap_medium = impute_medium_gaps(no_gap_short, medium_gap_mask, window=window)
+
+    base = os.path.join(processed_dir, f"{station}_processed")
+    no_gap_medium.to_csv(f"{base}.csv")
+    no_gap_medium.to_parquet(f"{base}.parquet")
+
+    features = generate_features(no_gap_medium)
+    features.to_csv(f"{base}_features.csv")
+    features.to_parquet(f"{base}_features.parquet")
+
+    nan_counts = pd.DataFrame(
+        {
+            "raw": raw.isna().sum(),
+            "outliers": no_outlier.isna().sum(),
+            "short_gaps": no_gap_short.isna().sum(),
+            "medium_gaps": no_gap_medium.isna().sum(),
+        }
+    )
+    return nan_counts, features
+
+
+def run_prepare(config: ConfigHandler, logger: LoggerHandler) -> list[str]:
+    """Prepare every station in ``prepare.stations``; skip (and log) stations that fail."""
+    section = config.get_section("prepare")
+    done = []
+    for station in section.get("stations", []):
+        try:
+            nan_counts, features = prepare_station(
+                station,
+                consolidated_dir=section["consolidated_dir"],
+                processed_dir=section["processed_dir"],
+                freq=section.get("freq", "15min"),
+                max_short=section.get("max_short", 2),
+                max_medium=section.get("max_medium", 4),
+                window=section.get("window", 16),
+            )
+        except (OSError, KeyError, ValueError) as error:
+            logger.error("Station %s: preparation failed: %s", station, error)
+            continue
+        logger.info("Station %s: NaN values per stage:\n%s", station, nan_counts.to_string())
+        logger.info("Station %s: features %s saved", station, features.shape)
+        done.append(station)
+    if not done:
+        raise RuntimeError("No station could be prepared; check prepare.consolidated_dir")
+    return done
+
+
+def run_optuna(config: ConfigHandler, logger: LoggerHandler) -> None:
+    """Run the Optuna hyperparameter search for ``data.station``."""
+    from aq_forecasting.training import hyperparameter_optuna
+
+    logger.info("Optuna search for station %s", config.get("data.station"))
+    hyperparameter_optuna.main(config)
+
+
+def run_train(config: ConfigHandler, logger: LoggerHandler) -> None:
+    """Train and evaluate the model for ``data.station``."""
+    from aq_forecasting.training import train
+
+    logger.info("Training for station %s", config.get("data.station"))
+    train.main(config)
+
+
+RUNNERS: dict[str, Callable[[ConfigHandler, LoggerHandler], object]] = {
+    "consolidate": run_consolidate,
+    "prepare": run_prepare,
+    "optuna": run_optuna,
+    "train": run_train,
+}
+
+
+def main(argv: list[str] | None = None) -> int:
+    """Run the pipeline; return the process exit code."""
+    args, overrides = parse_args(sys.argv[1:] if argv is None else argv)
+    config = ConfigHandler(args.config, argv=overrides)
+    logger = setup_logging(config)
+    steps = resolve_steps(args.steps, config)
+    logger.info("Config %s, steps %s", args.config, steps)
+    for step in steps:
+        logger.info("Step %s: start", step)
+        try:
+            RUNNERS[step](config, logger)
+        except Exception:
+            logger.exception("Step %s failed", step)
+            return 1
+        logger.info("Step %s: done", step)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

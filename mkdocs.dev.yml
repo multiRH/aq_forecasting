@@ -34,6 +34,7 @@ theme:
 nav:
   - Overview: index.md
   - Architecture: architecture.md
+  - Design: design.md
   - Set-up: setup.md
   - Usage: usage.md
   - Quality gates: quality.md
