@@ -12,7 +12,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
-- Pipeline CLI `aq-forecasting` (`src/aq_forecasting/main.py`): steps `consolidate`, `prepare`,
+- Pipeline CLI `main.py` in the repository root (outside the package, `uv run python main.py`): steps `consolidate`, `prepare`,
   `optuna`, `train`; settings from `configs/config.yaml`, any value overridable on the command
   line; logging level and name from the config.
 - Legacy code moved unchanged into the package: `aq_edge` modules (`datautils`, `modelzoo`,
@@ -40,8 +40,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 - Tests for the package entry point, `setup_project.py`, the scripts and the metadata files.
 
 ### Changed
-- Console script `aq-forecasting` now points to `aq_forecasting.main:main`; the placeholder
-  `aq_forecasting.main()` greeting is removed.
+- The `aq-forecasting` console script and the placeholder `aq_forecasting.main()` greeting are
+  removed; `src/aq_forecasting` holds only the library.
 - Moved legacy modules and notebooks are exempt from ruff until refactored.
 - `.gitignore` also covers `artifacts/`, `plots/`, `*.db`, `*.npy`, `*.pkl`.
 - `.gitignore` covers secrets, `.temp/`, data, run outputs, caches and doc builds.

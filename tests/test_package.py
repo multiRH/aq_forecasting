@@ -11,6 +11,6 @@ def test_version_matches_pyproject():
     assert aq_forecasting.__version__ == pyproject["project"]["version"]
 
 
-def test_console_script_points_to_main():
-    pyproject = tomllib.loads((ROOT / "pyproject.toml").read_text(encoding="utf-8"))
-    assert pyproject["project"]["scripts"]["aq-forecasting"] == "aq_forecasting.main:main"
+def test_pipeline_entry_point_lives_outside_the_package():
+    assert (ROOT / "main.py").is_file()
+    assert not (ROOT / "src" / "aq_forecasting" / "main.py").exists()

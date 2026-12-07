@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project status
 
-Air-quality forecasting: multi-step CO2 forecasts per indoor monitoring station (features TEM, HUM, VOC; LSTM models in PyTorch; Optuna tuning; optional MLflow). The legacy `aq_edge` code, the root scripts `main.py` / `hyperparameter_optuna.py` and the notebook functions were **moved unchanged** into `src/aq_forecasting/` (only import paths and a `main(config=None)` wrapper changed); `src/aq_forecasting/main.py` is the only new pipeline code. A review found bugs that are **documented, not fixed**: see `docs/dev/design.md` ("Known issues", IDs H1–H7, M1–M13, L1–L9). Fix them in separate, focused changes, each with a test; never silently "improve" moved code while doing something else.
+Air-quality forecasting: multi-step CO2 forecasts per indoor monitoring station (features TEM, HUM, VOC; LSTM models in PyTorch; Optuna tuning; optional MLflow). The legacy `aq_edge` code, the root scripts `main.py` / `hyperparameter_optuna.py` and the notebook functions were **moved unchanged** into `src/aq_forecasting/` (only import paths and a `main(config=None)` wrapper changed); `main.py` in the repository root is the only new pipeline code; it stays **outside** `src/` so the package can be built and published on its own (no console script). A review found bugs that are **documented, not fixed**: see `docs/dev/design.md` ("Known issues", IDs H1–H7, M1–M13, L1–L9). Fix them in separate, focused changes, each with a test; never silently "improve" moved code while doing something else.
 
 `.temp/` (git-ignored) still holds the original legacy project and the station data (`.temp/data/air/...`) plus a `.env`: never commit anything from `.temp/` and do not read or print the `.env`.
 
@@ -15,14 +15,14 @@ Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default)
 - `uv sync --all-groups`; `uv run pre-commit install` (pre-commit, commit-msg, prepare-commit-msg hooks)
 - `uv run pre-commit run --all-files`: **the same checks CI runs** (ruff check/format, file checks, `uv lock --check`, pytest, both docs builds `--strict`)
 - `uv run pytest`; one test: `uv run pytest tests/test_main.py::test_main_runs_steps_in_order_with_overrides`; `--no-cov` for speed
-- `uv run aq-forecasting --help`; e.g. `--steps prepare optuna --station UTEC --optuna.n_trials 20`
-- Smoke run on the real data without touching the repo: `--prepare.consolidated_dir .temp/data/air/consolidated --prepare.processed_dir <scratch dir> --prepare.stations "[UTEC]"`; for Optuna also `--data.data_path <scratch>/{station}_processed_features.parquet --mlflow.enabled false --optuna.n_trials 1 --optuna.search_space.num_epochs.low 1 --optuna.search_space.num_epochs.high 2 --optuna.search_space.num_epochs.step 1` and run from a scratch cwd (Optuna and plots write relative to cwd)
+- `uv run python main.py --help`; e.g. `--steps prepare optuna --station UTEC --optuna.n_trials 20`
+- Smoke run on the real data without touching the repo: `--prepare.consolidated_dir .temp/data/air/consolidated --prepare.processed_dir <scratch dir> --prepare.stations "[UTEC]"`; for Optuna also `--data.data_path <scratch>/{station}_processed_features.parquet --mlflow.enabled false --optuna.n_trials 1 --optuna.search_space.num_epochs.low 1 --optuna.search_space.num_epochs.high 2 --optuna.search_space.num_epochs.step 1` and run from a scratch cwd (Optuna and plots write relative to cwd): `uv run --project <repo> python <repo>/main.py --config <repo>/configs/config.yaml ...`
 - `uv run mkdocs serve` (user guide) / `uv run mkdocs serve -f mkdocs.dev.yml` (developer docs)
 - `uv run python scripts/token_usage.py [--branch B]`: Claude Code token usage of a branch for the CHANGELOG
 
 ## Architecture
 
-- **CLI** `aq_forecasting.main`: `parse_args` takes `--config` (default `configs/config.yaml`) and `--steps` (`consolidate`, `prepare`, `optuna`, `train`); all other args go to `ConfigHandler(config, argv=rest)`, which adds one option per leaf config key (`--section.key VALUE`, YAML-parsed, leaf keys only), the alias `--station`, and `--best-params`. Steps dispatch through the `RUNNERS` dict; `prepare` loops over `prepare.stations` (logic of `data_processing.ipynb`: resample → `cleaning.process_outliers` → short gaps → medium gaps → `features.generate_features`), `optuna`/`train` call `training.hyperparameter_optuna.main(config)` / `training.train.main(config)` for `data.station`.
+- **CLI** `main.py` (repository root, imports the package): `parse_args` takes `--config` (default `configs/config.yaml`) and `--steps` (`consolidate`, `prepare`, `optuna`, `train`); all other args go to `ConfigHandler(config, argv=rest)`, which adds one option per leaf config key (`--section.key VALUE`, YAML-parsed, leaf keys only), the alias `--station`, and `--best-params`. Steps dispatch through the `RUNNERS` dict; `prepare` loops over `prepare.stations` (logic of `data_processing.ipynb`: resample → `cleaning.process_outliers` → short gaps → medium gaps → `features.generate_features`), `optuna`/`train` call `training.hyperparameter_optuna.main(config)` / `training.train.main(config)` for `data.station`.
 - **`ConfigHandler(argv=None)` parses `sys.argv`** (known issue M6): in notebooks, tests and library code always pass `argv=[]`.
 - `datautils.preprocessing.prepare_data`: timestamp split (train ≤ `train_end` < val ≤ `val_end` < test), scaler fitted on train only, `create_sequences` by row position (does not respect time gaps: H2), DataLoaders.
 - `utils.logging.LoggerHandler` writes `artifacts/<module>_<time>.log` at the repo root (path derived from `__file__`); module-level loggers create files at import.
@@ -31,7 +31,7 @@ Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default)
 
 ## Conventions
 
-- The moved legacy modules (`src/aq_forecasting/{datautils,modelzoo,evaluation,utils,training}/*.py`) and `notebooks/*.ipynb` are exempt from ruff lint and format (`pyproject.toml`) to keep them as moved; new code (`main.py`, `scripts/`, `tests/`) is fully linted (Google docstrings, line length 100). Remove a module from the exemption when refactoring it.
+- The moved legacy modules (`src/aq_forecasting/{datautils,modelzoo,evaluation,utils,training}/*.py`) and `notebooks/*.ipynb` are exempt from ruff lint and format (`pyproject.toml`) to keep them as moved; new code (root `main.py`, `scripts/`, `tests/`) is fully linted (Google docstrings, line length 100). Remove a module from the exemption when refactoring it.
 - Known bugs are pinned by `@pytest.mark.xfail(strict=True, reason="Known bug <ID>: ...")`; when fixing the bug, remove the marker (the strict xfail fails once the bug is fixed).
 - Tests use synthetic data only (`tests/conftest.py::station_frame`); never real station data.
 - Versions: bump `pyproject.toml`, `src/aq_forecasting/__init__.py` and `CITATION.cff` together (`tests/test_metadata.py` checks).

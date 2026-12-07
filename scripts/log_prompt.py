@@ -45,7 +45,7 @@ def format_entry(prompt: str, when: datetime, branch: str, session: str) -> str:
         fence += "~"
     return (
         f"## {when:%H:%M:%S}Z · `{branch}` · session `{session[:8] or 'unknown'}`\n\n"
-        f"{fence}text\n{prompt.rstrip()}\n{fence}\n\n"
+        f"{fence}text\n{prompt.rstrip()}\n{fence}\n"
     )
 
 
@@ -57,7 +57,9 @@ def append_prompt(payload: dict, root: Path, now: datetime | None = None) -> Pat
     when = now or datetime.now(UTC)
     path = root / PROMPTS_DIR / f"{when:%Y-%m-%d}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    header = "" if path.exists() else f"# Prompts {when:%Y-%m-%d}\n\n"
+    # Separate entries with a leading blank line, so the file always ends with a
+    # single newline (what the end-of-file-fixer hook expects).
+    header = "\n" if path.exists() else f"# Prompts {when:%Y-%m-%d}\n\n"
     entry = format_entry(prompt, when, current_branch(root), str(payload.get("session_id", "")))
     with path.open("a", encoding="utf-8", newline="\n") as handle:
         handle.write(header + entry)

@@ -3,15 +3,17 @@
 ## Command line
 
 ```bash
-uv run aq-forecasting --help
-uv run aq-forecasting                                   # steps from pipeline.steps (prepare, optuna)
-uv run aq-forecasting --steps consolidate prepare       # data only
-uv run aq-forecasting --steps optuna --station PGB --optuna.n_trials 50
-uv run aq-forecasting --steps train --station PGB --logging.level DEBUG
-uv run aq-forecasting --config my.yaml --prepare.stations "[PGB, UTEC]"
+uv run python main.py --help
+uv run python main.py                                   # steps from pipeline.steps (prepare, optuna)
+uv run python main.py --steps consolidate prepare       # data only
+uv run python main.py --steps optuna --station PGB --optuna.n_trials 50
+uv run python main.py --steps train --station PGB --logging.level DEBUG
+uv run python main.py --config my.yaml --prepare.stations "[PGB, UTEC]"
 ```
 
-`--config` (default `configs/config.yaml`) and `--steps` belong to `main.py`; every
+`main.py` lives in the repository root, outside the package, so `src/aq_forecasting` can be
+built and published as a library on its own. `--config` (default `configs/config.yaml`)
+and `--steps` belong to `main.py`; every
 other option is a config override handled by `ConfigHandler`: one option per leaf
 key (`--section.key VALUE`, value parsed as YAML), the alias `--station` for
 `data.station`, and `--best-params FILE` for Optuna results. Exit code 0 means all
@@ -20,7 +22,7 @@ steps finished, 1 that a step failed (see the log in `artifacts/`).
 ## Python
 
 ```python
-from aq_forecasting.main import prepare_station
+from main import prepare_station  # run from the repository root
 from aq_forecasting.utils.config import ConfigHandler
 from aq_forecasting.datautils.preprocessing import prepare_data
 

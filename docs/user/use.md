@@ -1,6 +1,6 @@
 # Use
 
-Everything runs with one command, `aq-forecasting`, typed in the terminal inside
+Everything runs with one command, `uv run python main.py`, typed in the terminal inside
 the `aq_forecasting` folder (see [Install](setup.md)). Its settings live in one
 file, `configs/config.yaml`; you can change them there or on the command line.
 
@@ -20,13 +20,13 @@ If you only have the raw exports of the stations, put them in
 `data/air/data Estaciones CHSS` and run step 0 first:
 
 ```bash
-uv run aq-forecasting --steps consolidate
+uv run python main.py --steps consolidate
 ```
 
 ## 2. Prepare the data
 
 ```bash
-uv run aq-forecasting --steps prepare
+uv run python main.py --steps prepare
 ```
 
 This cleans the readings (removes impossible values, fills short gaps) and adds
@@ -35,7 +35,7 @@ calendar and history information. Results go to `data/air/processed`.
 ## 3. Find good model settings
 
 ```bash
-uv run aq-forecasting --steps optuna --station UTEC --optuna.n_trials 20
+uv run python main.py --steps optuna --station UTEC --optuna.n_trials 20
 ```
 
 The tool tries 20 combinations of model settings for station `UTEC` and keeps the
@@ -45,7 +45,7 @@ better settings.
 ## 4. Train and test the model
 
 ```bash
-uv run aq-forecasting --steps train --station UTEC
+uv run python main.py --steps train --station UTEC
 ```
 
 The tool trains the model on the older data, tests it on the most recent data,
@@ -54,10 +54,10 @@ and saves plots of forecast against measurement in `plots/`.
 ## Everything at once
 
 ```bash
-uv run aq-forecasting --steps prepare optuna train --station UTEC
+uv run python main.py --steps prepare optuna train --station UTEC
 ```
 
-Run `uv run aq-forecasting --help` to see all options. Each run writes a log file
+Run `uv run python main.py --help` to see all options. Each run writes a log file
 to `artifacts/`; if something fails, the last lines of that file say why.
 
 ## Reading the results

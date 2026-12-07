@@ -8,7 +8,7 @@ the known issues; this page is the short map.
 
 | Layer | Modules | Responsibility |
 | --- | --- | --- |
-| Entry point | `aq_forecasting.main` | CLI (`aq-forecasting`), config loading, logging, step order |
+| Entry point (application) | `main.py` in the repository root | CLI, config loading, logging, step order; not part of the package |
 | Configuration | `utils.config.ConfigHandler`, `configs/config.yaml` | YAML settings, `--best-params`, `--section.key` overrides |
 | Data | `datautils.consolidate_air_station_files`, `cleaning`, `features`, `station_processing` | Merge exports, clean, impute gaps, generate features |
 | Model input | `datautils.preprocessing` | Temporal split, train-only scaling, sequences, DataLoaders |
@@ -19,7 +19,7 @@ the known issues; this page is the short map.
 
 ```mermaid
 flowchart LR
-    CLI[aq-forecasting] --> consolidate --> prepare --> optuna --> train
+    CLI[python main.py] --> consolidate --> prepare --> optuna --> train
     consolidate -. "{station}.csv" .-> prepare
     prepare -. "_processed_features.parquet" .-> optuna
     optuna -. "best params" .-> train
@@ -30,7 +30,7 @@ flowchart LR
 | Step | Calls | Reads | Writes |
 | --- | --- | --- | --- |
 | `consolidate` | `consolidate_station_data` | `prepare.raw_dir` | `prepare.consolidated_dir/{station}.csv` |
-| `prepare` | `main.prepare_station` → `cleaning.*`, `features.generate_features` | `prepare.consolidated_dir` | `prepare.processed_dir/{station}_processed[_features].{csv,parquet}` |
+| `prepare` | `main.py::prepare_station` → `cleaning.*`, `features.generate_features` | `prepare.consolidated_dir` | `prepare.processed_dir/{station}_processed[_features].{csv,parquet}` |
 | `optuna` | `hyperparameter_optuna.main(config)` | `data.data_path` | `optuna.output_dir/{station}/`, study database |
 | `train` | `train.main(config)` | `data.data_path` | `visualization.plot_dir/`, MLflow run |
 

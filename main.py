@@ -1,12 +1,12 @@
-"""Command-line entry point of the aq_forecasting pipeline.
+"""Command-line entry point of the aq_forecasting pipeline (application, not part of the package).
 
 Runs the pipeline steps with the settings of a YAML file (default
 ``configs/config.yaml``); any setting can be overridden on the command line::
 
-    uv run aq-forecasting                                  # steps from pipeline.steps
-    uv run aq-forecasting --steps prepare                  # data preparation only
-    uv run aq-forecasting --steps optuna --station PGB --optuna.n_trials 20
-    uv run aq-forecasting --steps train --best-params optuna_results/PGB/best.json
+    uv run python main.py                                  # steps from pipeline.steps
+    uv run python main.py --steps prepare                  # data preparation only
+    uv run python main.py --steps optuna --station PGB --optuna.n_trials 20
+    uv run python main.py --steps train --best-params optuna_results/PGB/best.json
 
 Steps, in pipeline order:
 
@@ -38,7 +38,7 @@ DEFAULT_STEPS = ["prepare", "optuna"]
 def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
     """Parse the pipeline options; return them and the remaining config overrides."""
     parser = argparse.ArgumentParser(
-        prog="aq-forecasting",
+        prog="main.py",
         description="Run the aq_forecasting pipeline steps with a YAML configuration.",
         epilog=(
             "Any configuration value can be overridden with --<section>.<key> VALUE, "

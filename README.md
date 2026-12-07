@@ -31,8 +31,8 @@ Requires [uv](https://docs.astral.sh/uv/) (it installs Python 3.12).
 git clone https://github.com/multiRH/aq_forecasting.git
 cd aq_forecasting
 uv sync
-uv run aq-forecasting --help
-uv run aq-forecasting --steps prepare optuna --station UTEC   # data in data/air/consolidated
+uv run python main.py --help
+uv run python main.py --steps prepare optuna --station UTEC   # data in data/air/consolidated
 ```
 
 Steps: `consolidate` (merge raw exports), `prepare` (clean, fill gaps, features),
@@ -44,7 +44,8 @@ Steps: `consolidate` (merge raw exports), `prepare` (clean, fill gaps, features)
 
 ```text
 configs/config.yaml        pipeline settings
-src/aq_forecasting/        package: main.py (CLI), datautils, modelzoo, training, evaluation, utils
+main.py                    pipeline CLI (application; imports the package)
+src/aq_forecasting/        package: datautils, modelzoo, training, evaluation, utils
 notebooks/                 exploration notebooks (import from the package)
 tests/                     pytest suite
 docs/user, docs/dev        user guide (GitHub Pages), developer docs (Read the Docs)

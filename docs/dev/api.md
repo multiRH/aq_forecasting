@@ -5,7 +5,7 @@ docstrings (some are incomplete); see [design](design.md) for their origin.
 
 ## Entry point
 
-::: aq_forecasting.main
+::: main
 
 ## Data
 

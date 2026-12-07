@@ -7,6 +7,8 @@ will be fixed in separate changes.
 
 ## Goals and constraints
 
+- `src/aq_forecasting` is a self-contained library that can be packaged and
+  published; the application entry point `main.py` lives in the repository root.
 - One command runs the pipeline end to end; one YAML file holds every setting, and
   any setting can be overridden on the command line.
 - The notebooks keep their role (exploration, plots) but contain no function
@@ -18,7 +20,7 @@ will be fixed in separate changes.
 
 ```mermaid
 flowchart TB
-    main["main.py<br/>CLI, steps, logging"]
+    main["main.py (repository root)<br/>CLI, steps, logging"]
     subgraph utils
         config["config.py<br/>ConfigHandler"]
         log["logging.py<br/>LoggerHandler"]
@@ -53,7 +55,7 @@ flowchart TB
 
 | Module | Origin |
 | --- | --- |
-| `main.py` | new: the only new code |
+| `main.py` (repository root) | new: the only new code; an application outside the package |
 | `datautils/cleaning.py`, `features.py`, `exploration.py` | `data_processing.ipynb` |
 | `datautils/station_processing.py`, `utils/visualization.py::plot_dataframes` | `notebooks/create_datasets.ipynb` |
 | `training/hyperparameter_optuna.py` | root `hyperparameter_optuna.py` (`main(config=None)`) |
@@ -74,7 +76,7 @@ sequenceDiagram
     participant C as ConfigHandler
     participant L as LoggerHandler
     participant S as Step runner
-    U->>M: aq-forecasting --steps prepare optuna --station PGB
+    U->>M: python main.py --steps prepare optuna --station PGB
     M->>M: parse_args: --config, --steps (rest = overrides)
     M->>C: ConfigHandler(config, argv=overrides)
     C->>C: load YAML, apply --best-params, then CLI overrides

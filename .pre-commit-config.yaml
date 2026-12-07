@@ -64,7 +64,7 @@ repos:
         name: developer docs build (Read the Docs)
         entry: uv run --frozen mkdocs build --strict --quiet -f mkdocs.dev.yml --site-dir site-dev
         language: system
-        files: ^(docs/|src/|mkdocs\.dev\.yml$|[^/]+\.md$)
+        files: ^(docs/|src/|main\.py$|mkdocs\.dev\.yml$|[^/]+\.md$)
         pass_filenames: false
 
       - id: conventional-commit

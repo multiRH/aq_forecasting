@@ -14,6 +14,8 @@ def test_append_prompt_creates_daily_file_with_header(tmp_path, monkeypatch):
     assert path == tmp_path / ".claude" / "prompts" / "2026-12-07.md"
     assert text.startswith("# Prompts 2026-12-07\n\n## 14:30:05Z · `feat/x` · session `abcdef12`")
     assert text.count("# Prompts") == 1 and "hello" in text and "again" in text
+    assert "~~~~\n\n## 14:30:05Z" in text  # entries separated by one blank line
+    assert text.endswith("~~~~\n") and not text.endswith("\n\n")
 
 
 def test_empty_prompt_is_skipped(tmp_path):

@@ -59,10 +59,10 @@ uv sync
 ## 5. Check the installation
 
 ```bash
-uv run aq-forecasting --help
+uv run python main.py --help
 ```
 
-You should see the list of options of `aq-forecasting`. If you do, the
+You should see the list of options of `main.py`. If you do, the
 installation works.
 
 ## Troubleshooting

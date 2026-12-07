@@ -2,7 +2,7 @@ import pandas as pd
 import pytest
 import yaml
 
-from aq_forecasting import main as cli
+import main as cli
 from aq_forecasting.utils.config import ConfigHandler
 
 

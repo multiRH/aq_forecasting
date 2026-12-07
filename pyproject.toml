@@ -37,9 +37,6 @@ Documentation = "https://aq-forecasting.readthedocs.io/"
 Repository = "https://github.com/multiRH/aq_forecasting"
 Changelog = "https://github.com/multiRH/aq_forecasting/blob/main/CHANGELOG.md"
 
-[project.scripts]
-aq-forecasting = "aq_forecasting.main:main"
-
 [build-system]
 requires = ["uv_build>=0.13.3,<0.14.0"]
 build-backend = "uv_build"
@@ -83,7 +80,7 @@ convention = "google"
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["."]
-addopts = "-ra --strict-markers --cov=aq_forecasting --cov=scripts --cov=setup_project --cov-report=term-missing"
+addopts = "-ra --strict-markers --cov=aq_forecasting --cov=scripts --cov=setup_project --cov=main --cov-report=term-missing"
 markers = [
     "safety: release-blocking invariant tests (data leakage, forecast validity)",
 ]

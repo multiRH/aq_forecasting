@@ -1,6 +1,6 @@
 # aq_forecasting pipeline configuration.
 # Every value can be overridden on the command line with --<section>.<key> VALUE,
-# e.g.  uv run aq-forecasting --steps prepare optuna --station PGB --optuna.n_trials 20
+# e.g.  uv run python main.py --steps prepare optuna --station PGB --optuna.n_trials 20
 # Paths are relative to the working directory. Keep station data outside version
 # control (data/ is git-ignored).
 
