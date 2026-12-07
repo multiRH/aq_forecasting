@@ -174,6 +174,7 @@ tests (`xfail`) and future PRs.
 | M11 | medium | `load_dotenv(override=True)` | Overrides MLflow URI set by Colab |
 | M12 | medium | Logger per module at import, deletes other logs, duplicated console lines | Lost logs, side effects |
 | M13 | medium | `warnings.filterwarnings('ignore')` at import | Deprecations hidden process-wide |
+| M14 | medium | `consolidate_station_data` logs unreadable files but still returns success | A station can be written with most rows missing (seen: MHH with 1 row when `openpyxl` was absent) |
 | L1–L9 | low | Fixed attention heads, dropout with 1 layer, Optuna storage/direction/pruner settings ignored, wrong `last_epoch`, bare `except`, temp-file plot logging, parquet without index, notebook plots wrong frame, no shuffling/seeding | See the PR description |
 
 Recommended next steps: one shared training loop for `train` and `optuna`; gap-

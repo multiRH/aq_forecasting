@@ -149,6 +149,13 @@ def prepare_station(
 def run_prepare(config: ConfigHandler, logger: LoggerHandler) -> list[str]:
     """Prepare every station in ``prepare.stations``; skip (and log) stations that fail."""
     section = config.get_section("prepare")
+    consolidated_dir = section.get("consolidated_dir", "")
+    if not os.path.isdir(consolidated_dir):
+        raise FileNotFoundError(
+            f"Input folder {os.path.abspath(consolidated_dir)!r} does not exist. Put the "
+            "{station}.csv files there, run the 'consolidate' step first, or point to another "
+            "folder with --prepare.consolidated_dir PATH."
+        )
     done = []
     for station in section.get("stations", []):
         try:

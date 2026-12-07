@@ -9,7 +9,7 @@ pipeline:
 
 prepare:
   stations: ["APLAN", "MHH", "PFM", "PGB", "PLIB", "USAM", "UTEC"]
-  raw_dir: "data/air/data Estaciones CHSS"   # input of the consolidate step
+  raw_dir: "data/air/raw"                    # input of the consolidate step
   consolidated_dir: "data/air/consolidated"  # {station}.csv, ';'-separated
   processed_dir: "data/air/processed"        # {station}_processed[_features].{csv,parquet}
   freq: "15min"        # resampling interval

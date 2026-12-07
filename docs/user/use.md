@@ -17,7 +17,7 @@ with a `Timestamp` column and the columns `TEM`, `HUM`, `VOC`, `CO2`, separated 
 `;`. The `data` folder is never uploaded to GitHub.
 
 If you only have the raw exports of the stations, put them in
-`data/air/data Estaciones CHSS` and run step 0 first:
+`data/air/raw` and run step 0 first:
 
 ```bash
 uv run python main.py --steps consolidate

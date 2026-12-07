@@ -21,7 +21,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `station_processing.py`, `utils/visualization.plot_dataframes`).
 - Notebooks in `notebooks/` importing from the package (no function definitions, outputs cleared).
 - Runtime dependencies: torch (CPU index), numpy, scikit-learn, pyyaml, scipy, seaborn,
-  statsmodels, optuna, mlflow, tqdm.
+  statsmodels, optuna, mlflow, tqdm, openpyxl (XLSX exports in the consolidate step).
 - Developer docs: design doc with mermaid diagrams and the list of known issues; rewritten
   architecture page; API reference for all modules. User guide describes the real steps.
 - Prompt versioning: `.claude/prompts/` and the `UserPromptSubmit` hook `scripts/log_prompt.py`.
@@ -43,6 +43,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 - The `aq-forecasting` console script and the placeholder `aq_forecasting.main()` greeting are
   removed; `src/aq_forecasting` holds only the library.
 - Moved legacy modules and notebooks are exempt from ruff until refactored.
+- `prepare.raw_dir` defaults to `data/air/raw`; the prepare step stops with a clear message when
+  `prepare.consolidated_dir` does not exist.
 - `.gitignore` also covers `artifacts/`, `plots/`, `*.db`, `*.npy`, `*.pkl`.
 - `.gitignore` covers secrets, `.temp/`, data, run outputs, caches and doc builds.
 - `.claude/settings.local.json` is no longer tracked (personal settings).
@@ -53,7 +55,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 - Found in a review of the moved code and not fixed yet (see `docs/dev/design.md`): metrics on
   scaled values (H1), sequence windows across time gaps (H2), whole-series IQR cleaning (H3),
   no best-weight restore in training (H4), scaler setting ignored (H5), Optuna results file not
-  readable by `--best-params` (H6), CO2 history not used as input (H7), and 22 medium/low issues.
+  readable by `--best-params` (H6), CO2 history not used as input (H7), and 23 medium/low issues
+  (incl. M14: consolidate reports success when input files fail to load).
 
 ### Development metrics
 | PR | Commits | AI assistant usage |

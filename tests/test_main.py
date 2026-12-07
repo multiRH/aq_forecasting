@@ -114,10 +114,18 @@ def test_run_prepare_skips_failing_stations(tmp_path, station_frame, config_file
     assert any(level == "error" and "MISSING" in msg for level, msg in logger.records)
 
 
-def test_run_prepare_fails_when_no_station_prepared(config_file):
+def test_run_prepare_fails_when_no_station_prepared(tmp_path, config_file):
+    (tmp_path / "consolidated").mkdir()
     config = ConfigHandler(str(config_file), argv=[])
     with pytest.raises(RuntimeError, match="No station could be prepared"):
         cli.run_prepare(config, FakeLogger())
+
+
+def test_run_prepare_explains_a_missing_input_folder(tmp_path, config_file):
+    config = ConfigHandler(str(config_file), argv=[])
+    with pytest.raises(FileNotFoundError, match="--prepare.consolidated_dir"):
+        cli.run_prepare(config, FakeLogger())
+    assert not (tmp_path / "processed").exists()  # nothing created on failure
 
 
 def test_run_consolidate_reports_failure(monkeypatch, config_file):
