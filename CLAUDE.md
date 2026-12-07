@@ -36,7 +36,7 @@ Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default)
 - Tests use synthetic data only (`tests/conftest.py::station_frame`); never real station data.
 - Versions: bump `pyproject.toml`, `src/aq_forecasting/__init__.py` and `CITATION.cff` together (`tests/test_metadata.py` checks).
 - Docs: user guide `mkdocs.yml` + `docs/user/` → GitHub Pages; developer docs `mkdocs.dev.yml` + `docs/dev/` (architecture, design with mermaid, API via mkdocstrings) → Read the Docs. Root files are included with `--8<--` snippets, so their links must be absolute URLs.
-- Prompts: every prompt is versioned in `.claude/prompts/<UTC date>.md` by the `UserPromptSubmit` hook (`scripts/log_prompt.py`, `.claude/settings.json`). Messages sent mid-turn and answers to questions are not captured by the hook: add them by hand before committing.
+- Prompts: every prompt is versioned in `.claude/prompts/<UTC date>.md` by the `UserPromptSubmit` hook (`scripts/log_prompt.py`, `.claude/settings.json`). Answers to Claude's multiple-choice questions are not captured by the hook: add them by hand before committing.
 - Claude co-authorship: the prepare-commit-msg hook adds `Co-Authored-By: Claude` when `CLAUDECODE=1`.
 
 ## Git and PR workflow
