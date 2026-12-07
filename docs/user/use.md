@@ -57,7 +57,9 @@ and saves plots of forecast against measurement in `plots/`.
 uv run python main.py --steps prepare optuna train --station UTEC
 ```
 
-Run `uv run python main.py --help` to see all options. Each run writes a log file
+While it runs, progress bars show which step is running and how many stations or
+trials are done (add `--logging.progress false` to hide them). Run
+`uv run python main.py --help` to see all options. Each run writes a log file
 to `artifacts/`; if something fails, the last lines of that file say why.
 
 ## Reading the results

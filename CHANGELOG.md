@@ -12,6 +12,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- Progress bars in `main.py`: steps, stations (`consolidate`, `prepare`) and Optuna trials;
+  log lines routed through tqdm; `logging.progress` turns them off.
 - Pipeline CLI `main.py` in the repository root (outside the package, `uv run python main.py`): steps `consolidate`, `prepare`,
   `optuna`, `train`; settings from `configs/config.yaml`, any value overridable on the command
   line; logging level and name from the config.

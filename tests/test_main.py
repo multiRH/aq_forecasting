@@ -36,7 +36,7 @@ def config_file(tmp_path):
                     "processed_dir": str(tmp_path / "processed"),
                 },
                 "data": {"station": "AAA"},
-                "logging": {"level": "INFO", "name": "test"},
+                "logging": {"level": "INFO", "name": "test", "progress": True},
             }
         ),
         encoding="utf-8",
@@ -171,3 +171,52 @@ def test_main_returns_1_when_a_step_fails(monkeypatch, config_file, fake_logger)
 
     monkeypatch.setitem(cli.RUNNERS, "prepare", boom)
     assert cli.main(["--config", str(config_file)]) == 1
+
+
+def test_progress_bar_can_be_disabled(config_file):
+    config = ConfigHandler(str(config_file), argv=["--logging.progress", "false"])
+    assert cli.progress_enabled(config) is False
+    assert cli.progress_enabled(ConfigHandler(str(config_file), argv=[])) is True
+    assert cli.progress([1, 2], "x", "item", enabled=False).disable
+
+
+def test_main_shows_pipeline_progress(monkeypatch, config_file, fake_logger, capsys):
+    monkeypatch.setitem(cli.RUNNERS, "prepare", lambda c, log: None)
+    assert cli.main(["--config", str(config_file)]) == 0
+    assert "Pipeline" in capsys.readouterr().err
+    assert cli.main(["--config", str(config_file), "--logging.progress", "false"]) == 0
+    assert "Pipeline" not in capsys.readouterr().err
+
+
+def test_run_prepare_shows_station_progress(tmp_path, station_frame, config_file, capsys):
+    write_consolidated(station_frame, tmp_path / "consolidated", "AAA")
+    cli.run_prepare(ConfigHandler(str(config_file), argv=[]), FakeLogger())
+    assert "prepare" in capsys.readouterr().err
+
+
+def test_progress_logging_routes_console_handlers_through_tqdm():
+    import logging
+
+    logger = logging.getLogger("aq_test_progress")
+    handler = logging.StreamHandler()
+    logger.addHandler(handler)
+    try:
+        with cli.progress_logging(True):
+            assert handler not in logger.handlers  # replaced by tqdm's handler
+        assert handler in logger.handlers  # restored afterwards
+        with cli.progress_logging(False):
+            assert handler in logger.handlers
+    finally:
+        logger.removeHandler(handler)
+
+
+def test_prepare_step_loggers_imports_step_modules(monkeypatch):
+    created, imported = [], []
+    monkeypatch.setattr(cli.importlib, "import_module", imported.append)
+    monkeypatch.setattr(cli, "LoggerHandler", lambda name, level: created.append((name, level)))
+    cli.prepare_step_loggers(["prepare", "optuna"], 20)
+    assert "aq_forecasting.datautils.cleaning" in imported
+    assert created == [
+        ("aq_forecasting.training.hyperparameter_optuna", 20),
+        ("aq_forecasting.utils.mlflow_handler", 20),
+    ]

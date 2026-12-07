@@ -140,3 +140,4 @@ optuna:
 logging:
   level: 'INFO'   # DEBUG, INFO, WARNING, ERROR
   name: 'main'
+  progress: true  # progress bars per step; false for CI logs

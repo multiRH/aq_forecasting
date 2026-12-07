@@ -19,6 +19,15 @@ key (`--section.key VALUE`, value parsed as YAML), the alias `--station` for
 `data.station`, and `--best-params FILE` for Optuna results. Exit code 0 means all
 steps finished, 1 that a step failed (see the log in `artifacts/`).
 
+### Progress bars
+
+`main.py` shows a `Pipeline` bar over the steps, a per-station bar in `consolidate`
+and `prepare`, and Optuna's own bar over the trials. The `train` step has no inner
+bar yet (its epoch loop is moved legacy code). Console log lines are routed through
+tqdm (`progress_logging`) so they print above the bars; for that, the step modules
+and the loggers they create at run time (`STEP_MODULES`, `STEP_RUNTIME_LOGGERS`) are
+set up before the bars start. `--logging.progress false` turns the bars off.
+
 ## Python
 
 ```python

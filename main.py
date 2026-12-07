@@ -15,17 +15,24 @@ Steps, in pipeline order:
   and save ``{station}_processed[_features].{csv,parquet}``.
 - ``optuna``: hyperparameter search for ``data.station``.
 - ``train``: train and evaluate one model for ``data.station``.
+
+Progress bars: one for the steps, one per station in ``consolidate`` and ``prepare``,
+and Optuna's own bar over the trials. ``--logging.progress false`` turns them off.
 """
 
 from __future__ import annotations
 
 import argparse
+import importlib
 import logging
 import os
 import sys
-from collections.abc import Callable
+from collections.abc import Callable, Iterable, Iterator
+from contextlib import contextmanager
 
 import pandas as pd
+from tqdm import tqdm
+from tqdm.contrib.logging import logging_redirect_tqdm
 
 from aq_forecasting.utils.config import ConfigHandler
 from aq_forecasting.utils.logging import LoggerHandler
@@ -33,6 +40,23 @@ from aq_forecasting.utils.logging import LoggerHandler
 DEFAULT_CONFIG = "configs/config.yaml"
 STEPS = ("consolidate", "prepare", "optuna", "train")
 DEFAULT_STEPS = ["prepare", "optuna"]
+
+# Package modules each step needs. They are imported before the progress bars start so
+# that their console loggers exist and can be routed through tqdm (see progress_logging).
+STEP_MODULES = {
+    "consolidate": ["aq_forecasting.datautils.consolidate_air_station_files"],
+    "prepare": ["aq_forecasting.datautils.cleaning", "aq_forecasting.datautils.features"],
+    "optuna": ["aq_forecasting.training.hyperparameter_optuna"],
+    "train": ["aq_forecasting.training.train"],
+}
+# Loggers that the steps' code creates with LoggerHandler(__name__) only when it runs.
+STEP_RUNTIME_LOGGERS = {
+    "optuna": [
+        "aq_forecasting.training.hyperparameter_optuna",
+        "aq_forecasting.utils.mlflow_handler",
+    ],
+    "train": ["aq_forecasting.training.train", "aq_forecasting.utils.mlflow_handler"],
+}
 
 
 def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[str]]:
@@ -59,13 +83,65 @@ def parse_args(argv: list[str] | None = None) -> tuple[argparse.Namespace, list[
     return parser.parse_known_args(argv)
 
 
-def setup_logging(config: ConfigHandler) -> LoggerHandler:
-    """Create the pipeline logger with the level and name of the ``logging`` section."""
+def log_level(config: ConfigHandler) -> int:
+    """Return the numeric level of ``logging.level`` (default INFO)."""
     level_name = str(config.get("logging.level", "INFO")).upper()
     level = logging.getLevelName(level_name)
     if not isinstance(level, int):
         raise ValueError(f"Unknown logging.level {level_name!r}")
-    return LoggerHandler(config.get("logging.name", "main"), level=level)
+    return level
+
+
+def setup_logging(config: ConfigHandler) -> LoggerHandler:
+    """Create the pipeline logger with the level and name of the ``logging`` section."""
+    return LoggerHandler(config.get("logging.name", "main"), level=log_level(config))
+
+
+def progress_enabled(config: ConfigHandler) -> bool:
+    """Return whether progress bars are shown (``logging.progress``, default true)."""
+    return bool(config.get("logging.progress", True))
+
+
+def progress(
+    items: Iterable, desc: str, unit: str, enabled: bool = True, position: int = 0
+) -> tqdm:
+    """Return a tqdm progress bar over ``items`` (a no-op wrapper when disabled)."""
+    return tqdm(
+        items,
+        desc=desc,
+        unit=unit,
+        disable=not enabled,
+        position=position,
+        leave=position == 0,
+        dynamic_ncols=True,
+    )
+
+
+def console_loggers() -> list[logging.Logger]:
+    """Return every existing logger that has a console handler (root included)."""
+    loggers = [logging.getLogger()] + [
+        logging.getLogger(name) for name in list(logging.root.manager.loggerDict)
+    ]
+    return [lg for lg in loggers if any(isinstance(h, logging.StreamHandler) for h in lg.handlers)]
+
+
+def prepare_step_loggers(steps: list[str], level: int) -> None:
+    """Import the steps' modules and create their loggers before the progress bars start."""
+    for step in steps:
+        for module in STEP_MODULES[step]:
+            importlib.import_module(module)
+        for name in STEP_RUNTIME_LOGGERS.get(step, []):
+            LoggerHandler(name, level=level)
+
+
+@contextmanager
+def progress_logging(enabled: bool) -> Iterator[None]:
+    """Route console log lines through tqdm so they do not break the progress bars."""
+    if not enabled:
+        yield
+        return
+    with logging_redirect_tqdm(loggers=console_loggers()):
+        yield
 
 
 def resolve_steps(requested: list[str] | None, config: ConfigHandler) -> list[str]:
@@ -84,7 +160,12 @@ def run_consolidate(config: ConfigHandler, logger: LoggerHandler) -> list[str]:
     stations = config.get("prepare.stations", [])
     raw_dir = config.get("prepare.raw_dir")
     output_dir = config.get("prepare.consolidated_dir")
-    done = [s for s in stations if consolidate_station_data(s, raw_dir, output_dir)]
+    done = []
+    bar = progress(stations, "consolidate", "station", progress_enabled(config), position=1)
+    for station in bar:
+        bar.set_postfix_str(station)
+        if consolidate_station_data(station, raw_dir, output_dir):
+            done.append(station)
     logger.info("Consolidated %d/%d stations: %s", len(done), len(stations), done)
     if not done:
         raise RuntimeError(f"No station could be consolidated from {raw_dir!r}")
@@ -157,7 +238,10 @@ def run_prepare(config: ConfigHandler, logger: LoggerHandler) -> list[str]:
             "folder with --prepare.consolidated_dir PATH."
         )
     done = []
-    for station in section.get("stations", []):
+    stations = section.get("stations", [])
+    bar = progress(stations, "prepare", "station", progress_enabled(config), position=1)
+    for station in bar:
+        bar.set_postfix_str(station)
         try:
             nan_counts, features = prepare_station(
                 station,
@@ -210,14 +294,19 @@ def main(argv: list[str] | None = None) -> int:
     logger = setup_logging(config)
     steps = resolve_steps(args.steps, config)
     logger.info("Config %s, steps %s", args.config, steps)
-    for step in steps:
-        logger.info("Step %s: start", step)
-        try:
-            RUNNERS[step](config, logger)
-        except Exception:
-            logger.exception("Step %s failed", step)
-            return 1
-        logger.info("Step %s: done", step)
+    show = progress_enabled(config)
+    prepare_step_loggers(steps, log_level(config))
+    with progress_logging(show):
+        bar = progress(steps, "Pipeline", "step", show)
+        for step in bar:
+            bar.set_postfix_str(step)
+            logger.info("Step %s: start", step)
+            try:
+                RUNNERS[step](config, logger)
+            except Exception:
+                logger.exception("Step %s failed", step)
+                return 1
+            logger.info("Step %s: done", step)
     return 0
 
 
