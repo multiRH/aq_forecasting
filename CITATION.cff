@@ -1,0 +1,20 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it using the metadata below."
+title: "aq_forecasting: multi-step CO2 forecasting for indoor air-quality monitoring stations"
+type: software
+authors:
+  - given-names: Fernando
+    family-names: Arevalo Navas
+    affiliation: Ruhr-Universität Bochum
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+  - name: multiRH project
+version: 0.1.0
+license: MIT
+repository-code: "https://github.com/multiRH/aq_forecasting"
+url: "https://multirh.github.io/aq_forecasting/"
+keywords:
+  - air quality
+  - CO2
+  - time-series forecasting
+  - LSTM
+  - indoor environment

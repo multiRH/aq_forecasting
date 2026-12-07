@@ -1,0 +1,80 @@
+# Local quality gates. CI (.github/workflows/ci.yml) runs exactly these hooks with
+# `uv run pre-commit run --all-files`, so a commit that passes here passes there.
+# Install once: `uv run pre-commit install` (installs all three hook types below).
+default_install_hook_types: [pre-commit, commit-msg, prepare-commit-msg]
+default_stages: [pre-commit, manual]
+exclude: ^\.temp/
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+        args: [--unsafe]  # mkdocs.dev.yml uses a !!python/name tag
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+        args: [--maxkb=500]
+        exclude: ^uv\.lock$
+      - id: detect-private-key
+
+  # Tools run from the project environment, so versions come from uv.lock
+  # (the same versions locally and in CI).
+  - repo: local
+    hooks:
+      - id: uv-lock
+        name: uv.lock is up to date
+        entry: uv lock --check
+        language: system
+        files: ^(pyproject\.toml|uv\.lock)$
+        pass_filenames: false
+
+      - id: ruff-check
+        name: ruff check
+        entry: uv run --frozen ruff check --fix
+        language: system
+        types_or: [python, pyi]
+
+      - id: ruff-format
+        name: ruff format
+        entry: uv run --frozen ruff format
+        language: system
+        types_or: [python, pyi]
+
+      - id: pytest
+        name: pytest
+        entry: uv run --frozen pytest -q
+        language: system
+        pass_filenames: false
+        always_run: true
+
+      - id: docs-user
+        name: user guide builds (GitHub Pages)
+        entry: uv run --frozen mkdocs build --strict --quiet --site-dir site
+        language: system
+        files: ^(docs/|mkdocs\.yml$|[^/]+\.md$)
+        pass_filenames: false
+
+      - id: docs-dev
+        name: developer docs build (Read the Docs)
+        entry: uv run --frozen mkdocs build --strict --quiet -f mkdocs.dev.yml --site-dir site-dev
+        language: system
+        files: ^(docs/|src/|mkdocs\.dev\.yml$|[^/]+\.md$)
+        pass_filenames: false
+
+      - id: conventional-commit
+        name: Conventional Commits subject
+        entry: uv run --frozen python scripts/check_commit_msg.py
+        language: system
+        stages: [commit-msg]
+
+      - id: claude-coauthor
+        name: credit Claude on commits from Claude Code
+        entry: uv run --frozen python scripts/add_claude_coauthor.py
+        language: system
+        stages: [prepare-commit-msg]

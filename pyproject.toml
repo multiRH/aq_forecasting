@@ -1,10 +1,12 @@
 [project]
 name = "aq-forecasting"
 version = "0.1.0"
-description = "Add your description here"
+description = "Multi-step CO2 forecasting for indoor air-quality monitoring stations."
 readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
 authors = [
-    { name = "fernando", email = "Fernando.ArevaloNavas@ruhr-uni-bochum.de" }
+    { name = "Fernando Arevalo Navas", email = "Fernando.ArevaloNavas@ruhr-uni-bochum.de" }
 ]
 requires-python = ">=3.12"
 dependencies = [
@@ -19,9 +21,55 @@ dependencies = [
     "streamlit>=1.68.0",
 ]
 
+[project.urls]
+Homepage = "https://multirh.github.io/aq_forecasting/"
+Documentation = "https://aq-forecasting.readthedocs.io/"
+Repository = "https://github.com/multiRH/aq_forecasting"
+Changelog = "https://github.com/multiRH/aq_forecasting/blob/main/CHANGELOG.md"
+
 [project.scripts]
 aq-forecasting = "aq_forecasting:main"
 
 [build-system]
 requires = ["uv_build>=0.13.3,<0.14.0"]
 build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-cov>=7.1.0",
+    "pyyaml>=6.0.4",
+    "ruff>=0.17.6",
+]
+docs = [
+    "mkdocs>=1.6.1",
+    "mkdocs-material>=9.8.2",
+    "mkdocstrings[python]>=1.0.8",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = [".temp"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "D"]
+ignore = ["D105", "D107"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["D"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-ra --strict-markers --cov=aq_forecasting --cov=scripts --cov=setup_project --cov-report=term-missing"
+markers = [
+    "safety: release-blocking invariant tests (data leakage, forecast validity)",
+]
+
+[tool.coverage.run]
+branch = true

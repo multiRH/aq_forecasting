@@ -8,3 +8,42 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Secrets and personal settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
+
+# Legacy code and data kept locally for porting (never commit)
+.temp/
+
+# Data and run outputs live outside the repository
+data/
+outputs/
+mlruns/
+mlartifacts/
+optuna_results/
+*.parquet
+*.xlsx
+*.pt
+*.pth
+*.ckpt
+
+# Tool caches and reports
+.pytest_cache/
+.ruff_cache/
+.coverage
+.coverage.*
+coverage.xml
+htmlcov/
+
+# Documentation builds
+site/
+site-dev/
+
+# Editors and OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
