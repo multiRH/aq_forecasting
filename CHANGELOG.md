@@ -66,8 +66,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ### Development metrics
 | PR | Commits | AI assistant usage |
 | --- | --- | --- |
-| _(scaffolding PR, `chore/project-scaffolding`)_ | 1 | Claude Code (claude-opus-5-5): 21 requests, 39,259 output / 2,114,096 total tokens |
-| _(port PR, `refactor/port-aq-edge`)_ | 1 | Claude Code (claude-opus-5-5): 57 requests, 82,463 output / 13,744,842 total tokens (excludes the review subagent) |
+| [#1](https://github.com/multiRH/aq_forecasting/pull/1) `chore/project-scaffolding` | 1 | Claude Code (claude-opus-5-5): 33 requests, 49,753 output / 3,424,067 total tokens |
+| [#2](https://github.com/multiRH/aq_forecasting/pull/2) `refactor/port-aq-edge` | 7 | Claude Code (claude-opus-5-5): 112 requests, 125,257 output / 28,647,234 total tokens (excludes the review subagent) |
 
 ## [0.1.0] - 2026-12-07
 
