@@ -38,8 +38,8 @@ a module from the exemption when it is refactored. Known bugs are pinned by
 
 | Site | Audience | Config | Published by |
 | --- | --- | --- | --- |
-| User guide | non-programmers | `mkdocs.yml`, `docs/user/` | `.github/workflows/pages.yml` on push to `main` → GitHub Pages |
-| Developer docs | programmers | `mkdocs.dev.yml`, `docs/dev/` | Read the Docs (`.readthedocs.yaml`) |
+| User guide | non-programmers | `mkdocs.yml` (theme Material), `docs/user/` | `.github/workflows/pages.yml` on push to `main` → GitHub Pages |
+| Developer docs | programmers | `mkdocs.dev.yml` (theme `readthedocs`), `docs/dev/` | Read the Docs (`.readthedocs.yaml`) |
 
 Preview locally with `uv run mkdocs serve` or `uv run mkdocs serve -f mkdocs.dev.yml`.
 

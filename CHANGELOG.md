@@ -43,6 +43,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 - Tests for the package entry point, `setup_project.py`, the scripts and the metadata files.
 
 ### Changed
+- Developer docs use the classic Read the Docs layout (MkDocs' built-in `readthedocs` theme);
+  mermaid diagrams are rendered by mermaid.js. The user guide keeps Material.
 - Read the Docs installs only the `docs` group; griffe's unknown-parameter and missing-type
   warnings are off, so the strict developer docs build passes with the moved legacy docstrings.
 - The `aq-forecasting` console script and the placeholder `aq_forecasting.main()` greeting are

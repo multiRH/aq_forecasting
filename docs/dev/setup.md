@@ -14,7 +14,7 @@ uv run pre-commit install   # pre-commit, commit-msg and prepare-commit-msg hook
 | --- | --- | --- |
 | runtime | pandas, matplotlib, plotly, streamlit, ... | `uv sync` |
 | `dev` | pytest, pytest-cov, ruff, pre-commit, pyyaml | default with `uv sync` |
-| `docs` | mkdocs, mkdocs-material, mkdocstrings | `uv sync --group docs` |
+| `docs` | mkdocs, mkdocs-material (user guide), mkdocstrings | `uv sync --group docs` |
 
 Add dependencies with `uv add <package>` (runtime) or `uv add --group dev <package>`;
 both update `pyproject.toml` and `uv.lock`. Commit the lock file.
