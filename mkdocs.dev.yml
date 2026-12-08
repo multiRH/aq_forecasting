@@ -9,31 +9,25 @@ docs_dir: docs/dev
 site_dir: site-dev
 copyright: Copyright &copy; 2026 multiRH project. MIT License.
 
+# Classic Read the Docs layout (MkDocs' built-in theme); the user guide keeps Material.
 theme:
-  name: material
-  language: en
-  features:
-    - navigation.sections
-    - navigation.footer
-    - content.code.copy
-    - search.suggest
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      primary: teal
-      toggle:
-        icon: material/weather-night
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      primary: teal
-      toggle:
-        icon: material/weather-sunny
-        name: Switch to light mode
+  name: readthedocs
+  locale: en
+  highlightjs: true
+  hljs_languages: [yaml, bash, python]
+  navigation_depth: 3
+  collapse_navigation: false
+  prev_next_buttons_location: both
+  sticky_navigation: true
+
+# Mermaid diagrams: the readthedocs theme has no built-in support, so load mermaid.js.
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js
 
 nav:
   - Overview: index.md
   - Architecture: architecture.md
+  - Design: design.md
   - Set-up: setup.md
   - Usage: usage.md
   - Quality gates: quality.md
@@ -50,6 +44,11 @@ plugins:
           paths: [src, .]
           options:
             docstring_style: google
+            # The moved legacy modules keep their docstrings as moved (see design.md);
+            # these checks are re-enabled when the modules are refactored.
+            docstring_options:
+              warn_unknown_params: false
+              warn_missing_types: false
             show_source: true
             show_root_heading: true
             members_order: source
@@ -65,7 +64,7 @@ markdown_extensions:
       custom_fences:
         - name: mermaid
           class: mermaid
-          format: !!python/name:pymdownx.superfences.fence_code_format
+          format: !!python/name:pymdownx.superfences.fence_div_format
   - pymdownx.snippets:
       base_path: ["."]
       check_paths: true

@@ -1,7 +1,13 @@
 name: CI
 
+# The jobs split the hooks of .pre-commit-config.yaml; together they run exactly what
+# `uv run pre-commit run --all-files` runs locally. Job names are required status
+# checks of the protect-main ruleset (lint, test (ubuntu-latest), test (windows-latest),
+# docs): renaming a job blocks every PR until the ruleset is updated too.
+
 on:
   pull_request:
+    types: [opened, synchronize, reopened, edited] # edited: re-check a changed PR title
   push:
     branches: [main]
   workflow_dispatch:
@@ -13,9 +19,35 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  TEST_AND_DOCS_HOOKS: pytest,docs-user,docs-dev
+
 jobs:
-  checks:
-    name: pre-commit (${{ matrix.os }})
+  lint:
+    name: lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag upstream
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen --all-groups
+      - name: File checks, uv lock, ruff (all hooks except tests and docs)
+        env:
+          SKIP: ${{ env.TEST_AND_DOCS_HOOKS }}
+        run: uv run --frozen pre-commit run --all-files --show-diff-on-failure
+      # Mirrors the local commit-msg hook; the title becomes the squash-merge subject.
+      - name: PR title is a Conventional Commit
+        if: github.event_name == 'pull_request'
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/title.txt"
+          uv run --no-project python scripts/check_commit_msg.py "$RUNNER_TEMP/title.txt"
+
+  test:
+    name: test (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
@@ -28,21 +60,20 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen --all-groups
-      # Same hooks as the local pre-commit (.pre-commit-config.yaml).
-      - name: Run pre-commit hooks
-        run: uv run --frozen pre-commit run --all-files --show-diff-on-failure
+      - name: pytest
+        run: uv run --frozen pre-commit run pytest --all-files
 
-  pr-title:
-    name: PR title is a Conventional Commit
-    if: github.event_name == 'pull_request'
+  docs:
+    name: docs
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag upstream
-      # Mirrors the local commit-msg hook; the title becomes the squash-merge subject.
-      - name: Check title
-        env:
-          PR_TITLE: ${{ github.event.pull_request.title }}
-        run: |
-          printf '%s\n' "$PR_TITLE" > "$RUNNER_TEMP/title.txt"
-          uv run --no-project python scripts/check_commit_msg.py "$RUNNER_TEMP/title.txt"
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen --all-groups
+      - name: User guide build (GitHub Pages)
+        run: uv run --frozen pre-commit run docs-user --all-files
+      - name: Developer docs build (Read the Docs)
+        run: uv run --frozen pre-commit run docs-dev --all-files

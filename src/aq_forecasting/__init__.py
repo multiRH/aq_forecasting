@@ -1,8 +1,6 @@
-"""aq_forecasting: multi-step CO2 forecasting for indoor air-quality monitoring stations."""
+"""aq_forecasting: multi-step CO2 forecasting for indoor air-quality monitoring stations.
+
+The command-line pipeline that uses it is ``main.py`` in the repository root.
+"""
 
 __version__ = "0.1.0"
-
-
-def main() -> None:
-    """Entry point of the ``aq-forecasting`` command (placeholder until the pipeline is ported)."""
-    print("Hello from aq-forecasting!")

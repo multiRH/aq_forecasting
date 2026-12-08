@@ -1,67 +1,48 @@
 # Architecture
 
-## Pipeline
+`aq_forecasting` turns raw indoor air-quality station exports into multi-step CO2
+forecasts. The [design](design.md) page has the diagrams, the module origins and
+the known issues; this page is the short map.
+
+## Layers
+
+| Layer | Modules | Responsibility |
+| --- | --- | --- |
+| Entry point (application) | `main.py` in the repository root | CLI, config loading, logging, step order; not part of the package |
+| Configuration | `utils.config.ConfigHandler`, `configs/config.yaml` | YAML settings, `--best-params`, `--section.key` overrides |
+| Data | `datautils.consolidate_air_station_files`, `cleaning`, `features`, `station_processing` | Merge exports, clean, impute gaps, generate features |
+| Model input | `datautils.preprocessing` | Temporal split, train-only scaling, sequences, DataLoaders |
+| Models | `modelzoo.lstm`, `modelzoo.model_factory` | `BaseLSTM`, `AttentionLSTM`, `EarlyStopping` |
+| Training | `training.hyperparameter_optuna`, `training.train` | Optuna search; training, test evaluation, artifacts |
+| Evaluation and output | `evaluation.metrics`, `utils.visualization`, `utils.mlflow_handler`, `utils.logging` | Metrics per horizon, plots, MLflow tracking, log files |
+| Exploration | `datautils.exploration`, `air_quality_analysis`, `reporting`, `notebooks/` | EDA plots and PDF reports |
 
 ```mermaid
 flowchart LR
-    raw[Station exports<br/>xlsx / csv] --> cons[Consolidate<br/>per station]
-    cons --> clean[Clean and<br/>build features]
-    clean --> split[Temporal split<br/>train / val / test]
-    split --> win[Scale on train,<br/>gap-free windows]
-    win --> train[Train LSTM<br/>early stopping]
-    train --> eval[Evaluate per horizon<br/>vs persistence]
-    train --> ckpt[(Checkpoint<br/>+ hashes)]
-    ckpt --> fc[Forecast latest window<br/>or refuse]
+    CLI[python main.py] --> consolidate --> prepare --> optuna --> train
+    consolidate -. "{station}.csv" .-> prepare
+    prepare -. "_processed_features.parquet" .-> optuna
+    optuna -. "best params" .-> train
 ```
 
-The configuration (one YAML file) selects the station, the features
-(`TEM`, `HUM`, `VOC`), the target (`CO2`), the window lengths (36 input steps →
-12 output steps in the legacy set-up), the split timestamps, the scaler
-(`standard`, `minmax`, `robust`), the model (`BaseLSTM` or `AttentionLSTM`) and
-the training settings (early stopping, ReduceLROnPlateau, gradient clipping).
-Hyperparameters are tuned with Optuna on the validation R².
+## Steps
 
-## Legacy modules (`aq_edge`, to be ported)
+| Step | Calls | Reads | Writes |
+| --- | --- | --- | --- |
+| `consolidate` | `consolidate_station_data` | `prepare.raw_dir` | `prepare.consolidated_dir/{station}.csv` |
+| `prepare` | `main.py::prepare_station` → `cleaning.*`, `features.generate_features` | `prepare.consolidated_dir` | `prepare.processed_dir/{station}_processed[_features].{csv,parquet}` |
+| `optuna` | `hyperparameter_optuna.main(config)` | `data.data_path` | `optuna.output_dir/{station}/`, study database |
+| `train` | `train.main(config)` | `data.data_path` | `visualization.plot_dir/`, MLflow run |
 
-| Module | Role |
-| --- | --- |
-| `datautils/consolidate_air_station_files.py` | Merge raw station exports into one series per station |
-| `datautils/preprocessing.py` | `prepare_data`: load, split by timestamp, scale, `create_sequences`, data loaders |
-| `modelzoo/lstm.py`, `modelzoo/model_factory.py` | `BaseLSTM`, `AttentionLSTM`, `ModelFactory`, `EarlyStopping` |
-| `evaluation/metrics.py` | `calculate_horizon_metrics`: metrics per forecast horizon |
-| `utils/config.py`, `utils/logging.py` | Configuration and logging handlers |
-| `utils/mlflow_handler.py` | Optional MLflow tracking |
-| `utils/visualization.py`, `datautils/reporting.py` | Plots and reports |
-| `main.py`, `hyperparameter_optuna.py` | Training/evaluation and tuning entry points |
+`prepare` runs for every station in `prepare.stations`; `optuna` and `train` run for
+`data.station` (`--station` on the command line).
 
-## Target design
+## Data rules
 
-| Part | Responsibility |
-| --- | --- |
-| `aq_forecasting.data` | `prepare_data`, `make_windows`: split, train-only scaling, gap-free windows |
-| `aq_forecasting.forecast` | `latest_window`, `features_from_raw`: validated input for a forecast |
-| `helpers.Tracker` | Optional MLflow tracking (config, metrics, report files only) |
-| `scripts/prepare_data.py`, `scripts/train.py` | Data preparation and per-station training (`--station`) |
-| `main.py` | Forecast, or a refusal code in `outputs/forecasts/*_refused.json` |
-
-### Invariants
-
-These are guarded by release-blocking tests (marker `safety`):
-
-- **No leakage (INV-1).** Fixed UTC cut-offs `train_end` < `val_end`, test after;
-  scalers fitted on the training split only; windows never cross a split boundary or
-  a time gap; features use only past values (lags, `shift(1)` rolling statistics).
-  Tuning uses the validation split only, never the test split.
-- **Valid forecast input (INV-4).** A forecast uses only a complete, contiguous,
-  latest window with the same feature configuration as the checkpoint; cleaning
-  bounds are stored in the checkpoint.
-
-### Data and outputs
-
-- Station data stays **outside the repository**; paths come from the configuration.
-- Run outputs: `outputs/runs/{STATION}_{time}/` (git-ignored). Committed summaries:
-  `reports/eval/{STATION}/latest/` and one row per run in `reports/eval/history.csv`.
-- Checkpoints carry `config_hash`, `representation_hash`, `data_hash`,
-  `weights_hash` and `git_commit`.
-- Evaluation is reported per horizon and per station, always against the
-  persistence baseline (skill score > 0 required).
+- Split by fixed timestamps: train ≤ `train_end_timestamp` < validation ≤
+  `val_end_timestamp` < test. Scalers are fitted on the training split only.
+- Features use past values only (lags, `shift(1)` rolling statistics).
+- Station data and run outputs stay outside version control (`data/`, `plots/`,
+  `optuna_results/`, `artifacts/`, `mlruns/` are git-ignored).
+- Known violations of these rules in the moved code (H2, H3, M5) are listed in
+  [design](design.md#known-issues-and-improvements).
