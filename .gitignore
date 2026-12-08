@@ -45,6 +45,7 @@ htmlcov/
 
 # Documentation builds
 site/
+# old developer-docs build (before the single site); safe to delete
 site-dev/
 
 # Editors and OS

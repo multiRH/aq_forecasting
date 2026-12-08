@@ -5,7 +5,8 @@ the `aq_forecasting` folder (see [Install](setup.md)). Its settings live in one
 file, `configs/config.yaml`; you can change them there or on the command line.
 
 !!! warning "Early version"
-    The forecasting steps work, but the review listed in the developer docs found
+    The forecasting steps work, but the review listed in the
+    [design page](../dev/design.md#known-issues-and-improvements) found
     problems that affect the quality numbers (for example, scores are not yet in
     ppm). Treat results as experimental.
 

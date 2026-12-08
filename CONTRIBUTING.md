@@ -29,7 +29,7 @@ uv run pre-commit install     # installs the pre-commit, commit-msg and prepare-
 
    Single tools: `uv run ruff check . --fix`, `uv run ruff format .`, `uv run pytest`,
    `uv run pytest tests/test_package.py::test_main_prints_greeting` (one test),
-   `uv run mkdocs serve` (user guide), `uv run mkdocs serve -f mkdocs.dev.yml` (developer docs).
+   `uv run mkdocs serve` (docs: user guide and developer section).
 4. Add tests for every new function and a regression test for every bug fix.
 
 ## Before opening a pull request

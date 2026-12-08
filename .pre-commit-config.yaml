@@ -14,7 +14,7 @@ repos:
       - id: mixed-line-ending
         args: [--fix=lf]
       - id: check-yaml
-        args: [--unsafe]  # mkdocs.dev.yml uses a !!python/name tag
+        args: [--unsafe]  # mkdocs.yml uses a !!python/name tag
       - id: check-toml
       - id: check-merge-conflict
       - id: check-case-conflict
@@ -53,18 +53,11 @@ repos:
         pass_filenames: false
         always_run: true
 
-      - id: docs-user
-        name: user guide builds (GitHub Pages)
+      - id: docs
+        name: docs build (GitHub Pages)
         entry: uv run --frozen mkdocs build --strict --quiet --site-dir site
         language: system
-        files: ^(docs/|mkdocs\.yml$|[^/]+\.md$)
-        pass_filenames: false
-
-      - id: docs-dev
-        name: developer docs build (Read the Docs)
-        entry: uv run --frozen mkdocs build --strict --quiet -f mkdocs.dev.yml --site-dir site-dev
-        language: system
-        files: ^(docs/|src/|main\.py$|mkdocs\.dev\.yml$|[^/]+\.md$)
+        files: ^(docs/|src/|main\.py$|mkdocs\.yml$|[^/]+\.md$|[A-Z]+\.cff$|LICENSE$)
         pass_filenames: false
 
       - id: conventional-commit

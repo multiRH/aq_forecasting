@@ -43,6 +43,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 - Tests for the package entry point, `setup_project.py`, the scripts and the metadata files.
 
 ### Changed
+- Documentation: one site on GitHub Pages in the Read the Docs layout, with a user guide
+  and a developer section (API reference included); a short user guide in the README.
 - CI split into the jobs `lint` (with the PR-title check), `test (ubuntu-latest)`,
   `test (windows-latest)` and `docs`, the required checks of the `protect-main` ruleset.
 - `mkdocs<2` in the `docs` group: MkDocs 2.0 does not work with the current themes and plugins.
@@ -60,6 +62,10 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 - `.claude/settings.local.json` is no longer tracked (personal settings).
 - `pyproject.toml`: description, licence, URLs, `dev` and `docs` dependency groups,
   ruff, pytest and coverage settings.
+
+### Removed
+- Read the Docs hosting (`.readthedocs.yaml`, `mkdocs.dev.yml`) and the `mkdocs-material`
+  dependency; the separate docs hooks are one `docs` hook.
 
 ### Known issues
 - Found in a review of the moved code and not fixed yet (see `docs/dev/design.md`): metrics on

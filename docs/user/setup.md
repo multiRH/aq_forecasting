@@ -2,31 +2,27 @@
 
 You install two things: **uv**, a small program that downloads and runs Python
 for you, and **aq_forecasting** itself. You type a few commands into a
-*terminal* (a window where you type commands). Copy each command with the copy
-button and paste it.
+*terminal* (a window where you type commands). Copy each command and paste it.
 
 ## 1. Open a terminal
 
-=== "Windows"
-    Press the **Windows** key, type `PowerShell` and press **Enter**.
-
-=== "macOS"
-    Press **Cmd + Space**, type `Terminal` and press **Enter**.
-
-=== "Linux"
-    Press **Ctrl + Alt + T**, or open *Terminal* from your applications.
+- **Windows**: press the **Windows** key, type `PowerShell` and press **Enter**.
+- **macOS**: press **Cmd + Space**, type `Terminal` and press **Enter**.
+- **Linux**: press **Ctrl + Alt + T**, or open *Terminal* from your applications.
 
 ## 2. Install uv
 
-=== "Windows"
-    ```powershell
-    powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
-    ```
+**Windows** (PowerShell):
 
-=== "macOS and Linux"
-    ```bash
-    curl -LsSf https://astral.sh/uv/install.sh | sh
-    ```
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+**macOS and Linux**:
+
+```bash
+curl -LsSf https://astral.sh/uv/install.sh | sh
+```
 
 Close the terminal and open a new one, so it finds `uv`. Check it with:
 

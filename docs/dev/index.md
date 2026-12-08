@@ -19,4 +19,4 @@ per station and a Streamlit interface planned on top.
 | [Quality gates](quality.md) | Pre-commit, CI, docs publishing, PR checklist |
 | [API reference](api.md) | Generated from the docstrings |
 
-End users: see the [user guide](https://multirh.github.io/aq_forecasting/).
+End users: see the [user guide](../index.md).

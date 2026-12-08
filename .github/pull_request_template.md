@@ -10,7 +10,7 @@
 - [ ] `CLAUDE.md` updated
 - [ ] `README.md` updated
 - [ ] `CHANGELOG.md` updated, including the Development metrics row
-- [ ] Docs (`docs/user`, `docs/dev`) updated
+- [ ] Docs (`docs/user`, `docs/dev`, README user guide) updated
 
 ## Development metrics
 

@@ -1,12 +1,15 @@
-name: User guide (GitHub Pages)
+name: Docs (GitHub Pages)
 
 on:
   push:
     branches: [main]
     paths:
-      - "docs/user/**"
+      - "docs/**"
+      - "src/**"
+      - "main.py"
       - "mkdocs.yml"
       - "*.md"
+      - "CITATION.cff"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 

@@ -1,53 +1,77 @@
-# User guide for non-programmers, published on GitHub Pages (.github/workflows/pages.yml).
-# Developer documentation and API reference: mkdocs.dev.yml (Read the Docs).
-site_name: aq_forecasting user guide
+# Documentation site on GitHub Pages (.github/workflows/pages.yml), Read the Docs layout:
+# user guide for non-programmers (docs/user), developer docs and API reference (docs/dev).
+site_name: aq_forecasting
 site_description: Forecast CO2 levels in rooms from air-quality sensor data.
 site_url: https://multirh.github.io/aq_forecasting/
 repo_url: https://github.com/multiRH/aq_forecasting
 repo_name: multiRH/aq_forecasting
-docs_dir: docs/user
+docs_dir: docs
 site_dir: site
 copyright: Copyright &copy; 2026 multiRH project. MIT License.
 
 theme:
-  name: material
-  language: en
-  features:
-    - navigation.instant
-    - navigation.footer
-    - content.code.copy
-    - search.suggest
-  palette:
-    - media: "(prefers-color-scheme: light)"
-      scheme: default
-      toggle:
-        icon: material/weather-night
-        name: Switch to dark mode
-    - media: "(prefers-color-scheme: dark)"
-      scheme: slate
-      toggle:
-        icon: material/weather-sunny
-        name: Switch to light mode
+  name: readthedocs
+  locale: en
+  highlightjs: true
+  hljs_languages: [yaml, bash, powershell, python]
+  navigation_depth: 3
+  collapse_navigation: false
+  prev_next_buttons_location: both
+  sticky_navigation: true
+
+# Mermaid diagrams: the readthedocs theme has no built-in support, so load mermaid.js.
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js
 
 nav:
   - Home: index.md
-  - Install: setup.md
-  - Use: use.md
-  - Glossary: glossary.md
-  - Cite and license: cite.md
-  - Disclaimer: disclaimer.md
-  - Developer docs: https://aq-forecasting.readthedocs.io/
+  - User guide:
+      - Install: user/setup.md
+      - Use: user/use.md
+      - Glossary: user/glossary.md
+      - Cite and license: user/cite.md
+      - Disclaimer: user/disclaimer.md
+  - Developers:
+      - Overview: dev/index.md
+      - Architecture: dev/architecture.md
+      - Design: dev/design.md
+      - Set-up: dev/setup.md
+      - Usage: dev/usage.md
+      - Quality gates: dev/quality.md
+      - API reference: dev/api.md
+      - Contributing: dev/contributing.md
+      - Changelog: dev/changelog.md
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src, .]
+          options:
+            docstring_style: google
+            # The moved legacy modules keep their docstrings as moved (see design.md);
+            # these checks are re-enabled when the modules are refactored.
+            docstring_options:
+              warn_unknown_params: false
+              warn_missing_types: false
+            show_source: true
+            show_root_heading: true
+            members_order: source
 
 markdown_extensions:
   - admonition
   - attr_list
+  - def_list
   - tables
   - toc:
       permalink: true
   - pymdownx.details
-  - pymdownx.superfences
-  - pymdownx.tabbed:
-      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_div_format
   - pymdownx.snippets:
       base_path: ["."]
       check_paths: true

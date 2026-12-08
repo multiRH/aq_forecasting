@@ -13,9 +13,9 @@ The CI workflow (`.github/workflows/ci.yml`) runs the same hooks, split into job
 
 | Job | Runs |
 | --- | --- |
-| `lint` | every hook except `pytest`, `docs-user` and `docs-dev` (file checks, `uv lock --check`, ruff), and the PR-title check |
+| `lint` | every hook except `pytest` and `docs` (file checks, `uv lock --check`, ruff), and the PR-title check |
 | `test (ubuntu-latest)`, `test (windows-latest)` | the `pytest` hook |
-| `docs` | the `docs-user` and `docs-dev` hooks (strict builds) |
+| `docs` | the `docs` hook (strict build of the documentation site) |
 
 These four job names are the required status checks of the `protect-main`
 ruleset on `main`. Renaming a job blocks every PR until the ruleset is updated.
@@ -26,7 +26,7 @@ ruleset on `main`. Renaming a job blocks every PR until the ruleset is updated.
 | `uv-lock` | commit | `uv.lock` matches `pyproject.toml` |
 | `ruff-check`, `ruff-format` | commit | lint (with fixes) and formatting; versions from `uv.lock` |
 | `pytest` | commit | full test suite with coverage |
-| `docs-user`, `docs-dev` | commit | both MkDocs sites build with `--strict` |
+| `docs` | commit | the MkDocs site builds with `--strict` |
 | `conventional-commit` | commit-msg | subject is a Conventional Commit (CI checks the PR title) |
 | `claude-coauthor` | prepare-commit-msg | adds `Co-Authored-By: Claude` to commits made from Claude Code |
 
@@ -46,19 +46,17 @@ a module from the exemption when it is refactored. Known bugs are pinned by
 
 ## Documentation publishing
 
-| Site | Audience | Config | Published by |
-| --- | --- | --- | --- |
-| User guide | non-programmers | `mkdocs.yml` (theme Material), `docs/user/` | `.github/workflows/pages.yml` on push to `main` → GitHub Pages |
-| Developer docs | programmers | `mkdocs.dev.yml` (theme `readthedocs`), `docs/dev/` | Read the Docs (`.readthedocs.yaml`) |
+One MkDocs site (`mkdocs.yml`, MkDocs' built-in `readthedocs` theme) with two
+sections: the **user guide** for non-programmers (`docs/index.md`, `docs/user/`) and
+the **developer** pages with the API reference (`docs/dev/`, mkdocstrings).
+`.github/workflows/pages.yml` publishes it to GitHub Pages on every push to `main`
+that touches the docs, the code or the root Markdown files:
+<https://multirh.github.io/aq_forecasting/>. The README has a short version of the
+user guide; keep both in step.
 
-Preview locally with `uv run mkdocs serve` or `uv run mkdocs serve -f mkdocs.dev.yml`.
-
-One-time set-up by a repository admin: GitHub Pages is enabled with the source
-**GitHub Actions** (done; it deploys from `main` only). On readthedocs.org, import
-`multiRH/aq_forecasting` with the project slug `aq-forecasting`; Read the Docs installs
-only the `docs` group (`uv sync --only-group docs`), because the API reference is read
-statically. Griffe's checks for unknown parameters and missing types are off in
-`mkdocs.dev.yml` while the moved legacy docstrings are kept as moved.
+Preview locally with `uv run mkdocs serve`. Mermaid diagrams are drawn by mermaid.js
+(`extra_javascript`); griffe's checks for unknown parameters and missing types are
+off while the moved legacy docstrings are kept as moved.
 
 ## Pull requests
 
