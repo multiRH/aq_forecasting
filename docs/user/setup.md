@@ -49,7 +49,7 @@ git clone https://github.com/multiRH/aq_forecasting.git
 ## 4. Install the tool
 
 In the terminal, go to the folder and let uv install everything (Python
-included). The first run takes a few minutes.
+included). The first run downloads several hundred MB (PyTorch and other libraries) and takes a few minutes.
 
 ```bash
 cd Documents/aq_forecasting
@@ -59,10 +59,11 @@ uv sync
 ## 5. Check the installation
 
 ```bash
-uv run aq-forecasting
+uv run python main.py --help
 ```
 
-You should see `Hello from aq-forecasting!`. If you do, the installation works.
+You should see the list of options of `main.py`. If you do, the
+installation works.
 
 ## Troubleshooting
 

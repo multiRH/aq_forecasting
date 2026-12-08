@@ -5,14 +5,15 @@ air-quality station data (CO2, temperature, humidity, VOC), with an LSTM model
 per station and a Streamlit interface planned on top.
 
 !!! note "Status"
-    The repository is a fresh scaffold. The previous implementation (`aq_edge`)
-    is kept locally, outside version control, and is being ported module by
-    module. [Architecture](architecture.md) describes both the legacy pipeline
-    and the target design.
+    The previous implementation (`aq_edge`, notebooks and scripts) has been moved
+    into the package without behaviour changes, behind one CLI. Its known issues
+    are listed in [Design](design.md#known-issues-and-improvements) and are fixed
+    in follow-up changes.
 
 | Page | Contents |
 | --- | --- |
-| [Architecture](architecture.md) | Pipeline, modules, invariants, outputs |
+| [Architecture](architecture.md) | Layers, steps, data rules |
+| [Design](design.md) | Diagrams, module origins, known issues |
 | [Set-up](setup.md) | Development environment and hooks |
 | [Usage](usage.md) | Command line and Python API |
 | [Quality gates](quality.md) | Pre-commit, CI, docs publishing, PR checklist |

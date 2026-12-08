@@ -1,39 +1,66 @@
 # Use
 
-From your station data to a CO2 forecast takes three steps. Each step is one
-command typed in the terminal, inside the `aq_forecasting` folder (see
-[Install](setup.md)).
+Everything runs with one command, `uv run python main.py`, typed in the terminal inside
+the `aq_forecasting` folder (see [Install](setup.md)). Its settings live in one
+file, `configs/config.yaml`; you can change them there or on the command line.
 
-!!! info "Coming soon"
-    Steps 1 to 3 are being rebuilt and are not available in the current
-    version. This page shows how they will work, so you can prepare your data.
+!!! warning "Early version"
+    The forecasting steps work, but the review listed in the developer docs found
+    problems that affect the quality numbers (for example, scores are not yet in
+    ppm). Treat results as experimental.
 
-## 1. Prepare your data
+## 1. Put your data in place
 
-Export the measurements of your station (CO2, temperature, humidity, VOC) for
-the whole period you have, and put the files in one folder **outside** the
-`aq_forecasting` folder. The tool reads them from there; your data never
-becomes part of the project.
+Create a folder `data/air/consolidated` inside the `aq_forecasting` folder and put
+one file per station in it, named after the station (for example `UTEC.csv`),
+with a `Timestamp` column and the columns `TEM`, `HUM`, `VOC`, `CO2`, separated by
+`;`. The `data` folder is never uploaded to GitHub.
 
-**Tips for good forecasts**
+If you only have the raw exports of the stations, put them in
+`data/air/raw` and run step 0 first:
 
-- More history is better: several weeks at least, months if possible.
-- Keep the station's regular interval (for example one reading every 10 minutes).
-- Gaps are fine; the tool skips them instead of guessing values.
+```bash
+uv run python main.py --steps consolidate
+```
 
-## 2. Train a model for your station
+## 2. Prepare the data
 
-The tool learns the daily rhythm of your room from the past data. It keeps the
-most recent part of the data aside to test itself, and it compares itself with a
-simple rule ("the CO2 stays as it is now"). If it cannot beat that rule, it
-tells you.
+```bash
+uv run python main.py --steps prepare
+```
 
-## 3. Get a forecast
+This cleans the readings (removes impossible values, fills short gaps) and adds
+calendar and history information. Results go to `data/air/processed`.
 
-The tool reads the latest readings and forecasts the next steps (for example
-the next 12 readings, two hours at 10-minute intervals). If the latest readings
-are incomplete or look unusual, it **refuses to forecast** and says why, rather
-than giving a misleading number.
+## 3. Find good model settings
+
+```bash
+uv run python main.py --steps optuna --station UTEC --optuna.n_trials 20
+```
+
+The tool tries 20 combinations of model settings for station `UTEC` and keeps the
+best ones in `optuna_results/UTEC/`. More trials take longer but usually find
+better settings.
+
+## 4. Train and test the model
+
+```bash
+uv run python main.py --steps train --station UTEC
+```
+
+The tool trains the model on the older data, tests it on the most recent data,
+and saves plots of forecast against measurement in `plots/`.
+
+## Everything at once
+
+```bash
+uv run python main.py --steps prepare optuna train --station UTEC
+```
+
+While it runs, progress bars show which step is running and how many stations or
+trials are done (add `--logging.progress false` to hide them). Run
+`uv run python main.py --help` to see all options. Each run writes a log file
+to `artifacts/`; if something fails, the last lines of that file say why.
 
 ## Reading the results
 

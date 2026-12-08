@@ -13,8 +13,10 @@ build:
       - asdf global uv latest
     create_environment:
       - uv venv "${READTHEDOCS_VIRTUALENV_PATH}"
+    # Docs group only: the API reference is read statically (griffe), so torch and
+    # the other runtime dependencies are not installed.
     install:
-      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" uv sync --frozen --group docs
+      - UV_PROJECT_ENVIRONMENT="${READTHEDOCS_VIRTUALENV_PATH}" uv sync --frozen --only-group docs
 
 mkdocs:
   configuration: mkdocs.dev.yml

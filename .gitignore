@@ -24,11 +24,16 @@ outputs/
 mlruns/
 mlartifacts/
 optuna_results/
+artifacts/
+plots/
+*.db
 *.parquet
 *.xlsx
 *.pt
 *.pth
 *.ckpt
+*.npy
+*.pkl
 
 # Tool caches and reports
 .pytest_cache/

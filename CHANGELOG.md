@@ -12,6 +12,24 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- GitHub Pages enabled for the user guide (source: GitHub Actions, deployed from `main`).
+- Progress bars in `main.py`: steps, stations (`consolidate`, `prepare`) and Optuna trials;
+  log lines routed through tqdm; `logging.progress` turns them off.
+- Pipeline CLI `main.py` in the repository root (outside the package, `uv run python main.py`): steps `consolidate`, `prepare`,
+  `optuna`, `train`; settings from `configs/config.yaml`, any value overridable on the command
+  line; logging level and name from the config.
+- Legacy code moved unchanged into the package: `aq_edge` modules (`datautils`, `modelzoo`,
+  `evaluation`, `utils`), the root scripts (`training/train.py`, `training/hyperparameter_optuna.py`)
+  and the notebook functions (`datautils/cleaning.py`, `features.py`, `exploration.py`,
+  `station_processing.py`, `utils/visualization.plot_dataframes`).
+- Notebooks in `notebooks/` importing from the package (no function definitions, outputs cleared).
+- Runtime dependencies: torch (CPU index), numpy, scikit-learn, pyyaml, scipy, seaborn,
+  statsmodels, optuna, mlflow, tqdm, openpyxl (XLSX exports in the consolidate step).
+- Developer docs: design doc with mermaid diagrams and the list of known issues; rewritten
+  architecture page; API reference for all modules. User guide describes the real steps.
+- Prompt versioning: `.claude/prompts/` and the `UserPromptSubmit` hook `scripts/log_prompt.py`.
+- Tests for `main.py`, cleaning, features, preprocessing, models, metrics, config, Optuna helpers,
+  station processing and the prompt hook; `xfail` tests pin known bugs H6 and M9.
 - Project files: MIT `LICENSE`, `CITATION.cff`, `CONTRIBUTORS.md`, `CONTRIBUTING.md`,
   `DISCLAIMER.md`, this changelog and a pull-request template.
 - Documentation: user guide for GitHub Pages (`mkdocs.yml`, `docs/user/`) and developer
@@ -25,15 +43,31 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 - Tests for the package entry point, `setup_project.py`, the scripts and the metadata files.
 
 ### Changed
+- Read the Docs installs only the `docs` group; griffe's unknown-parameter and missing-type
+  warnings are off, so the strict developer docs build passes with the moved legacy docstrings.
+- The `aq-forecasting` console script and the placeholder `aq_forecasting.main()` greeting are
+  removed; `src/aq_forecasting` holds only the library.
+- Moved legacy modules and notebooks are exempt from ruff until refactored.
+- `prepare.raw_dir` defaults to `data/air/raw`; the prepare step stops with a clear message when
+  `prepare.consolidated_dir` does not exist.
+- `.gitignore` also covers `artifacts/`, `plots/`, `*.db`, `*.npy`, `*.pkl`.
 - `.gitignore` covers secrets, `.temp/`, data, run outputs, caches and doc builds.
 - `.claude/settings.local.json` is no longer tracked (personal settings).
 - `pyproject.toml`: description, licence, URLs, `dev` and `docs` dependency groups,
   ruff, pytest and coverage settings.
 
+### Known issues
+- Found in a review of the moved code and not fixed yet (see `docs/dev/design.md`): metrics on
+  scaled values (H1), sequence windows across time gaps (H2), whole-series IQR cleaning (H3),
+  no best-weight restore in training (H4), scaler setting ignored (H5), Optuna results file not
+  readable by `--best-params` (H6), CO2 history not used as input (H7), and 23 medium/low issues
+  (incl. M14: consolidate reports success when input files fail to load).
+
 ### Development metrics
 | PR | Commits | AI assistant usage |
 | --- | --- | --- |
-| _(this PR)_ | 1 | Claude Code (claude-opus-5-5): see the PR description |
+| [#1](https://github.com/multiRH/aq_forecasting/pull/1) `chore/project-scaffolding` | 1 | Claude Code (claude-opus-5-5): 33 requests, 49,753 output / 3,424,067 total tokens |
+| [#2](https://github.com/multiRH/aq_forecasting/pull/2) `refactor/port-aq-edge` | 7 | Claude Code (claude-opus-5-5): 112 requests, 125,257 output / 28,647,234 total tokens (excludes the review subagent) |
 
 ## [0.1.0] - 2026-12-07
 

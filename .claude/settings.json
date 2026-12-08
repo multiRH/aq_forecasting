@@ -18,5 +18,18 @@
       "Bash(gh api --method DELETE repos/*/rulesets*)",
       "Bash(gh repo edit:*)"
     ]
+  },
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --project \"$CLAUDE_PROJECT_DIR\" --frozen --no-sync python \"$CLAUDE_PROJECT_DIR/scripts/log_prompt.py\" 2>/dev/null || true",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
   }
 }
