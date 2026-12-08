@@ -13,7 +13,7 @@ Air-quality forecasting: multi-step CO2 forecasts per indoor monitoring station 
 Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default) and `docs`. `torch` comes from the PyTorch CPU index (`[tool.uv.sources]`, not on macOS).
 
 - `uv sync --all-groups`; `uv run pre-commit install` (pre-commit, commit-msg, prepare-commit-msg hooks)
-- `uv run pre-commit run --all-files`: **the same checks CI runs** (ruff check/format, file checks, `uv lock --check`, pytest, both docs builds `--strict`)
+- `uv run pre-commit run --all-files`: **the same checks CI runs** (ruff check/format, file checks, `uv lock --check`, pytest, both docs builds `--strict`). CI splits the hooks into jobs `lint`, `test (ubuntu-latest)`, `test (windows-latest)` and `docs`; these names are the required checks of the `protect-main` ruleset, so renaming a job blocks all PRs until the ruleset is updated (Settings → Rules).
 - `uv run pytest`; one test: `uv run pytest tests/test_main.py::test_main_runs_steps_in_order_with_overrides`; `--no-cov` for speed
 - `uv run python main.py --help`; e.g. `--steps prepare optuna --station UTEC --optuna.n_trials 20`
 - Smoke run on the real data without touching the repo: `--prepare.consolidated_dir .temp/data/air/consolidated --prepare.processed_dir <scratch dir> --prepare.stations "[UTEC]"`; for Optuna also `--data.data_path <scratch>/{station}_processed_features.parquet --mlflow.enabled false --optuna.n_trials 1 --optuna.search_space.num_epochs.low 1 --optuna.search_space.num_epochs.high 2 --optuna.search_space.num_epochs.step 1` and run from a scratch cwd (Optuna and plots write relative to cwd): `uv run --project <repo> python <repo>/main.py --config <repo>/configs/config.yaml ...`

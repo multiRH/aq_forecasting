@@ -3,12 +3,22 @@
 ## Local hooks mirror CI
 
 `.pre-commit-config.yaml` is the single definition of the checks. Locally they
-run on every commit; the CI workflow (`.github/workflows/ci.yml`, Ubuntu and
-Windows) runs the same file with:
+run on every commit, or all at once with:
 
 ```bash
 uv run pre-commit run --all-files
 ```
+
+The CI workflow (`.github/workflows/ci.yml`) runs the same hooks, split into jobs:
+
+| Job | Runs |
+| --- | --- |
+| `lint` | every hook except `pytest`, `docs-user` and `docs-dev` (file checks, `uv lock --check`, ruff), and the PR-title check |
+| `test (ubuntu-latest)`, `test (windows-latest)` | the `pytest` hook |
+| `docs` | the `docs-user` and `docs-dev` hooks (strict builds) |
+
+These four job names are the required status checks of the `protect-main`
+ruleset on `main`. Renaming a job blocks every PR until the ruleset is updated.
 
 | Hook | Stage | Check |
 | --- | --- | --- |
