@@ -1,0 +1,8 @@
+# Normalise line endings: LF in the repository and in every working copy
+# (matches the mixed-line-ending hook, avoids CRLF churn on Windows).
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.xlsx binary
+*.parquet binary

@@ -1,9 +1,11 @@
-"""Initialize a uv Python project, install dependencies, push it to GitHub,
-install Claude Code plugins, and start Claude Code with /init.
+"""Initialize a uv project, push it to GitHub and start Claude Code with /init.
+
+Installs the dependencies and, optionally, Claude Code plugins.
 
 Preliminary:
     Create the local project folder first, then run this script from inside it.
-    Create the repository in github.com first, then copy the remote URL (HTTPS or SSH) to pass to this script.
+    Create the repository in github.com first, then copy the remote URL (HTTPS or SSH)
+    to pass to this script.
 
 Usage:
     python setup_project.py <remote-url>
@@ -57,6 +59,7 @@ def run(*command: str, check: bool = True) -> bool:
 
 
 def main() -> None:
+    """Run the set-up steps for the remote URL given on the command line."""
     if len(sys.argv) != 2:
         sys.exit(__doc__)
     remote_url = sys.argv[1]
@@ -79,7 +82,8 @@ def main() -> None:
     # Uncomment for LLM agents, but not needed for Claude Code itself.
     # for marketplace, plugin in CLAUDE_PLUGINS:
     #     run(
-    #         "claude", "plugin", "marketplace", "add", marketplace, "--scope", "project", check=False
+    #         "claude", "plugin", "marketplace", "add", marketplace,
+    #         "--scope", "project", check=False,
     #     )
     #     run("claude", "plugin", "install", plugin, "--scope", "project", check=False)
 

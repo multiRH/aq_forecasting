@@ -1,0 +1,58 @@
+# User guide for non-programmers, published on GitHub Pages (.github/workflows/pages.yml).
+# Developer documentation and API reference: mkdocs.dev.yml (Read the Docs).
+site_name: aq_forecasting user guide
+site_description: Forecast CO2 levels in rooms from air-quality sensor data.
+site_url: https://multirh.github.io/aq_forecasting/
+repo_url: https://github.com/multiRH/aq_forecasting
+repo_name: multiRH/aq_forecasting
+docs_dir: docs/user
+site_dir: site
+copyright: Copyright &copy; 2026 multiRH project. MIT License.
+
+theme:
+  name: material
+  language: en
+  features:
+    - navigation.instant
+    - navigation.footer
+    - content.code.copy
+    - search.suggest
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      toggle:
+        icon: material/weather-night
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to light mode
+
+nav:
+  - Home: index.md
+  - Install: setup.md
+  - Use: use.md
+  - Glossary: glossary.md
+  - Cite and license: cite.md
+  - Disclaimer: disclaimer.md
+  - Developer docs: https://aq-forecasting.readthedocs.io/
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.snippets:
+      base_path: ["."]
+      check_paths: true
+
+validation:
+  omitted_files: warn
+  absolute_links: warn
+  unrecognized_links: warn
