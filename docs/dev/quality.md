@@ -43,9 +43,12 @@ a module from the exemption when it is refactored. Known bugs are pinned by
 
 Preview locally with `uv run mkdocs serve` or `uv run mkdocs serve -f mkdocs.dev.yml`.
 
-One-time set-up by a repository admin: in GitHub **Settings → Pages**, set the
-source to **GitHub Actions**; on readthedocs.org, import `multiRH/aq_forecasting`
-(project slug `aq-forecasting`).
+One-time set-up by a repository admin: GitHub Pages is enabled with the source
+**GitHub Actions** (done; it deploys from `main` only). On readthedocs.org, import
+`multiRH/aq_forecasting` with the project slug `aq-forecasting`; Read the Docs installs
+only the `docs` group (`uv sync --only-group docs`), because the API reference is read
+statically. Griffe's checks for unknown parameters and missing types are off in
+`mkdocs.dev.yml` while the moved legacy docstrings are kept as moved.
 
 ## Pull requests
 

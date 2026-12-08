@@ -51,6 +51,11 @@ plugins:
           paths: [src, .]
           options:
             docstring_style: google
+            # The moved legacy modules keep their docstrings as moved (see design.md);
+            # these checks are re-enabled when the modules are refactored.
+            docstring_options:
+              warn_unknown_params: false
+              warn_missing_types: false
             show_source: true
             show_root_heading: true
             members_order: source

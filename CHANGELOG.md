@@ -12,6 +12,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- GitHub Pages enabled for the user guide (source: GitHub Actions, deployed from `main`).
 - Progress bars in `main.py`: steps, stations (`consolidate`, `prepare`) and Optuna trials;
   log lines routed through tqdm; `logging.progress` turns them off.
 - Pipeline CLI `main.py` in the repository root (outside the package, `uv run python main.py`): steps `consolidate`, `prepare`,
@@ -42,6 +43,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 - Tests for the package entry point, `setup_project.py`, the scripts and the metadata files.
 
 ### Changed
+- Read the Docs installs only the `docs` group; griffe's unknown-parameter and missing-type
+  warnings are off, so the strict developer docs build passes with the moved legacy docstrings.
 - The `aq-forecasting` console script and the placeholder `aq_forecasting.main()` greeting are
   removed; `src/aq_forecasting` holds only the library.
 - Moved legacy modules and notebooks are exempt from ruff until refactored.
