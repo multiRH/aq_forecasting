@@ -42,6 +42,11 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   trailer to commits made from Claude Code), `token_usage.py` (token usage per branch).
 - Tests for the package entry point, `setup_project.py`, the scripts and the metadata files.
 
+- `main.py` provides an MLflow tracking server for `optuna` and `train`: `MLFLOW_TRACKING_URI`
+  if set, else a local server on `127.0.0.1:5000`, reused or started for the run (SQLite
+  metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`) and stopped at the end unless
+  `mlflow.server.keep_running`; settings `mlflow.server.*`.
+
 ### Changed
 - Documentation: one site on GitHub Pages in the Read the Docs layout, with a user guide
   and a developer section (API reference included); a short user guide in the README.
@@ -80,6 +85,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#1](https://github.com/multiRH/aq_forecasting/pull/1) `chore/project-scaffolding` | 1 | Claude Code (claude-opus-5-5): 33 requests, 49,753 output / 3,424,067 total tokens |
 | [#2](https://github.com/multiRH/aq_forecasting/pull/2) `refactor/port-aq-edge` | 7 | Claude Code (claude-opus-5-5): 112 requests, 125,257 output / 28,647,234 total tokens (excludes the review subagent) |
 | [#4](https://github.com/multiRH/aq_forecasting/pull/4) `docs/single-pages-site` | 2 | Claude Code (claude-opus-5-5): 22 requests, 19,317 output / 4,623,101 total tokens |
+| [#5](https://github.com/multiRH/aq_forecasting/pull/5) `feat/local-mlflow-server` | 2 | Claude Code (claude-opus-5-5): 18 requests, 18,086 output / 2,250,029 total tokens |
 
 ## [0.1.0] - 2026-12-07
 

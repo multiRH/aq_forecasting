@@ -43,6 +43,13 @@ flowchart LR
   `val_end_timestamp` < test. Scalers are fitted on the training split only.
 - Features use past values only (lags, `shift(1)` rolling statistics).
 - Station data and run outputs stay outside version control (`data/`, `plots/`,
-  `optuna_results/`, `artifacts/`, `mlruns/` are git-ignored).
+  `optuna_results/`, `artifacts/`, `mlruns/`, `mlartifacts/` are git-ignored).
+
+## Tracking
+
+`main.py` gives `optuna` and `train` an MLflow tracking server: the one in
+`MLFLOW_TRACKING_URI` (e.g. the cloud server) or a local one on `127.0.0.1:5000` that it
+reuses or starts (metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`); see
+[usage](usage.md#mlflow-tracking-server).
 - Known violations of these rules in the moved code (H2, H3, M5) are listed in
   [design](design.md#known-issues-and-improvements).

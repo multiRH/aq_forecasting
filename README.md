@@ -36,7 +36,9 @@ step with commands you can copy and paste. In short:
    ```
 
    Progress bars show the steps; plots of forecast against measurement land in
-   `plots/`, and a log file in `artifacts/` explains any error.
+   `plots/`, and a log file in `artifacts/` explains any error. Runs and trained
+   models are recorded by a local MLflow server that starts by itself
+   (`mlruns/`, `mlartifacts/`).
 
 The results are experimental (see the
 [disclaimer](https://multirh.github.io/aq_forecasting/user/disclaimer/)). Unsure

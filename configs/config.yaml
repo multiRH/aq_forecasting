@@ -63,6 +63,16 @@ visualization:
 
 mlflow:
   enabled: True
+  # Tracking server for the optuna and train steps. MLFLOW_TRACKING_URI (environment or .env)
+  # selects a remote server; otherwise main.py reuses or starts this local one.
+  server:
+    host: 127.0.0.1
+    port: 5000
+    backend_store_uri: "sqlite:///mlruns/mlflow.db"  # run and model metadata
+    artifacts_destination: "mlartifacts"             # models, plots, files
+    log_file: "mlruns/server.log"
+    start_timeout: 120                               # seconds
+    keep_running: false   # true: leave the server (and its UI) running after the pipeline
 
 optuna:
   enabled: true

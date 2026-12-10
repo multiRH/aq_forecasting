@@ -37,6 +37,7 @@ def config_file(tmp_path):
                 },
                 "data": {"station": "AAA"},
                 "logging": {"level": "INFO", "name": "test", "progress": True},
+                "mlflow": {"enabled": True, "server": dict(cli.MLFLOW_SERVER_DEFAULTS)},
             }
         ),
         encoding="utf-8",
@@ -153,7 +154,8 @@ def test_run_optuna_and_train_pass_the_config(monkeypatch, config_file):
     assert seen == [("optuna", config), ("train", config)]
 
 
-def test_main_runs_steps_in_order_with_overrides(monkeypatch, config_file, fake_logger):
+def test_main_runs_steps_in_order_with_overrides(monkeypatch, config_file, fake_logger, mlflow_env):
+    mlflow_env.setenv("MLFLOW_TRACKING_URI", "http://remote:5000")  # no local server
     calls = []
     monkeypatch.setitem(cli.RUNNERS, "prepare", lambda c, log: calls.append(("prepare", c)))
     monkeypatch.setitem(cli.RUNNERS, "optuna", lambda c, log: calls.append(("optuna", c)))
@@ -220,3 +222,124 @@ def test_prepare_step_loggers_imports_step_modules(monkeypatch):
         ("aq_forecasting.training.hyperparameter_optuna", 20),
         ("aq_forecasting.utils.mlflow_handler", 20),
     ]
+
+
+# --- MLflow tracking server -------------------------------------------------------------
+
+
+class FakeProcess:
+    pid = 4242
+
+    def __init__(self, exits=False):
+        self.exits, self.stopped = exits, False
+
+    def poll(self):
+        return 1 if self.exits else None
+
+
+@pytest.fixture
+def mlflow_env(monkeypatch):
+    """No .env file and no MLFLOW_TRACKING_URI from the developer's machine."""
+    monkeypatch.setattr(cli, "load_dotenv", lambda: None)
+    monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
+    return monkeypatch
+
+
+@pytest.fixture
+def fake_server(mlflow_env):
+    """Replace the server process; health turns true once the server was started."""
+    state = {"started": [], "stopped": [], "running": False}
+
+    def start(settings, keep_running):
+        state["started"].append((settings, keep_running))
+        state["running"] = True
+        return state.setdefault("process", FakeProcess())
+
+    mlflow_env.setattr(cli, "start_mlflow_server", start)
+    mlflow_env.setattr(cli, "stop_process_tree", lambda p: state["stopped"].append(p))
+    mlflow_env.setattr(cli, "mlflow_server_healthy", lambda url: state["running"])
+    mlflow_env.setattr(cli.time, "sleep", lambda s: None)
+    return state
+
+
+def tracking(config_file, steps, *overrides):
+    config = ConfigHandler(str(config_file), argv=list(overrides))
+    return cli.mlflow_tracking(config, steps, FakeLogger())
+
+
+def test_mlflow_server_not_needed_without_mlflow_steps_or_when_disabled(config_file, fake_server):
+    with tracking(config_file, ["prepare"]):
+        assert "MLFLOW_TRACKING_URI" not in cli.os.environ
+    with tracking(config_file, ["train"], "--mlflow.enabled", "false"):
+        assert "MLFLOW_TRACKING_URI" not in cli.os.environ
+    assert fake_server["started"] == []
+
+
+def test_mlflow_tracking_uri_selects_a_remote_server(config_file, fake_server, mlflow_env):
+    mlflow_env.setenv("MLFLOW_TRACKING_URI", "https://mlflow.example.org")
+    with tracking(config_file, ["optuna"]):
+        assert cli.os.environ["MLFLOW_TRACKING_URI"] == "https://mlflow.example.org"
+    assert cli.os.environ["MLFLOW_TRACKING_URI"] == "https://mlflow.example.org"
+    assert fake_server["started"] == []
+
+
+def test_running_local_server_is_reused_and_left_running(config_file, fake_server):
+    fake_server["running"] = True
+    with tracking(config_file, ["train"]):
+        assert cli.os.environ["MLFLOW_TRACKING_URI"] == "http://127.0.0.1:5000"
+    assert "MLFLOW_TRACKING_URI" not in cli.os.environ
+    assert fake_server["started"] == [] and fake_server["stopped"] == []
+
+
+def test_local_server_is_started_for_the_run_and_stopped(config_file, fake_server):
+    with tracking(config_file, ["optuna", "train"], "--mlflow.server.port", "5055"):
+        assert cli.os.environ["MLFLOW_TRACKING_URI"] == "http://127.0.0.1:5055"
+    ((settings, keep_running),) = fake_server["started"]
+    assert settings["port"] == 5055 and keep_running is False
+    assert settings["backend_store_uri"] == "sqlite:///mlruns/mlflow.db"
+    assert fake_server["stopped"] == [fake_server["process"]]
+    assert "MLFLOW_TRACKING_URI" not in cli.os.environ
+
+
+def test_local_server_can_keep_running(config_file, fake_server):
+    with tracking(config_file, ["train"], "--mlflow.server.keep_running", "true"):
+        pass
+    assert fake_server["started"][0][1] is True
+    assert fake_server["stopped"] == []
+
+
+def test_main_fails_when_the_mlflow_server_does_not_start(
+    monkeypatch, config_file, fake_logger, fake_server
+):
+    fake_server["process"] = FakeProcess(exits=True)
+    monkeypatch.setattr(cli, "mlflow_server_healthy", lambda url: False)
+    monkeypatch.setitem(cli.RUNNERS, "train", lambda c, log: pytest.fail("step must not run"))
+    assert cli.main(["--config", str(config_file), "--steps", "train"]) == 1
+    assert fake_server["stopped"] == [fake_server["process"]]
+
+
+def test_start_mlflow_server_command(monkeypatch, tmp_path):
+    seen = {}
+
+    def popen(command, **kwargs):
+        seen["command"], seen["kwargs"] = command, kwargs
+        return FakeProcess()
+
+    monkeypatch.setattr(cli.subprocess, "Popen", popen)
+    settings = {
+        **cli.MLFLOW_SERVER_DEFAULTS,
+        "backend_store_uri": f"sqlite:///{(tmp_path / 'store' / 'mlflow.db').as_posix()}",
+        "artifacts_destination": str(tmp_path / "artifacts"),
+        "log_file": str(tmp_path / "logs" / "server.log"),
+    }
+    cli.start_mlflow_server(settings, keep_running=False)
+    command = seen["command"]
+    assert command[1:4] == ["-m", "mlflow", "server"]
+    assert command[command.index("--port") + 1] == "5000"
+    assert command[command.index("--backend-store-uri") + 1] == settings["backend_store_uri"]
+    assert "--serve-artifacts" in command
+    assert (tmp_path / "store").is_dir() and (tmp_path / "logs" / "server.log").exists()
+
+
+def test_mlflow_server_healthy_is_false_when_nothing_listens():
+    assert cli.mlflow_server_healthy("http://127.0.0.1:9", timeout=0.5) is False

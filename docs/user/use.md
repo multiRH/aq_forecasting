@@ -52,6 +52,28 @@ uv run python main.py --steps train --station UTEC
 The tool trains the model on the older data, tests it on the most recent data,
 and saves plots of forecast against measurement in `plots/`.
 
+## Where runs and models are kept
+
+The `optuna` and `train` steps record every run (settings, scores, plots) and the
+trained models with **MLflow**. You do not need to set anything up: the tool starts
+a small MLflow server on your computer for the run (the first start takes up to a
+minute) and stops it at the end. Everything stays in two folders:
+
+- `mlruns/`: the list of runs and models (`mlflow.db`) and the server log;
+- `mlartifacts/`: the model files and plots.
+
+To browse them in your web browser, keep the server running after the run and open
+<http://127.0.0.1:5000>:
+
+```bash
+uv run python main.py --steps train --station UTEC --mlflow.server.keep_running true
+```
+
+If your team gave you the address of a shared MLflow server, put it in a file named
+`.env` in the project folder (`MLFLOW_TRACKING_URI=https://...`, plus
+`MLFLOW_TRACKING_USERNAME` and `MLFLOW_TRACKING_PASSWORD`); runs then go there
+instead. Add `--mlflow.enabled false` to run without MLflow.
+
 ## Everything at once
 
 ```bash
