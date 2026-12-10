@@ -79,6 +79,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | --- | --- | --- |
 | [#1](https://github.com/multiRH/aq_forecasting/pull/1) `chore/project-scaffolding` | 1 | Claude Code (claude-opus-5-5): 33 requests, 49,753 output / 3,424,067 total tokens |
 | [#2](https://github.com/multiRH/aq_forecasting/pull/2) `refactor/port-aq-edge` | 7 | Claude Code (claude-opus-5-5): 112 requests, 125,257 output / 28,647,234 total tokens (excludes the review subagent) |
+| [#4](https://github.com/multiRH/aq_forecasting/pull/4) `docs/single-pages-site` | 2 | Claude Code (claude-opus-5-5): 22 requests, 19,317 output / 4,623,101 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
