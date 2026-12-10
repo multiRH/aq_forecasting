@@ -46,8 +46,6 @@ def test_required_project_files_exist():
         "CONTRIBUTING.md",
         "DISCLAIMER.md",
         ".pre-commit-config.yaml",
-        ".readthedocs.yaml",
         "mkdocs.yml",
-        "mkdocs.dev.yml",
     ]:
         assert (ROOT / name).is_file(), name

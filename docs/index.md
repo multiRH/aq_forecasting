@@ -22,10 +22,10 @@ use of a room.
 
 ## Where to go next
 
-- [Install](setup.md) the tool.
-- [Use](use.md) it: from your station data to a forecast.
-- Unsure about a term? See the [glossary](glossary.md).
-- Read the [disclaimer](disclaimer.md) before relying on a forecast.
+- [Install](user/setup.md) the tool.
+- [Use](user/use.md) it: from your station data to a forecast.
+- Unsure about a term? See the [glossary](user/glossary.md).
+- Read the [disclaimer](user/disclaimer.md) before relying on a forecast.
 
-Programmers: the [developer documentation](https://aq-forecasting.readthedocs.io/)
-covers the code, its architecture and the API.
+Programmers: the [developer section](dev/index.md) covers the code, its
+architecture and the API.

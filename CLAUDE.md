@@ -17,7 +17,7 @@ Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default)
 - `uv run pytest`; one test: `uv run pytest tests/test_main.py::test_main_runs_steps_in_order_with_overrides`; `--no-cov` for speed
 - `uv run python main.py --help`; e.g. `--steps prepare optuna --station UTEC --optuna.n_trials 20`
 - Smoke run on the real data without touching the repo: `--prepare.consolidated_dir .temp/data/air/consolidated --prepare.processed_dir <scratch dir> --prepare.stations "[UTEC]"`; for Optuna also `--data.data_path <scratch>/{station}_processed_features.parquet --mlflow.enabled false --optuna.n_trials 1 --optuna.search_space.num_epochs.low 1 --optuna.search_space.num_epochs.high 2 --optuna.search_space.num_epochs.step 1` and run from a scratch cwd (Optuna and plots write relative to cwd): `uv run --project <repo> python <repo>/main.py --config <repo>/configs/config.yaml ...`
-- `uv run mkdocs serve` (user guide) / `uv run mkdocs serve -f mkdocs.dev.yml` (developer docs)
+- `uv run mkdocs serve`: the documentation site (user guide + developer pages)
 - `uv run python scripts/token_usage.py [--branch B]`: Claude Code token usage of a branch for the CHANGELOG
 
 ## Architecture
@@ -36,7 +36,7 @@ Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default)
 - Known bugs are pinned by `@pytest.mark.xfail(strict=True, reason="Known bug <ID>: ...")`; when fixing the bug, remove the marker (the strict xfail fails once the bug is fixed).
 - Tests use synthetic data only (`tests/conftest.py::station_frame`); never real station data.
 - Versions: bump `pyproject.toml`, `src/aq_forecasting/__init__.py` and `CITATION.cff` together (`tests/test_metadata.py` checks).
-- Docs: user guide `mkdocs.yml` + `docs/user/` → GitHub Pages; developer docs `mkdocs.dev.yml` + `docs/dev/` (architecture, design with mermaid, API via mkdocstrings) → Read the Docs, with MkDocs' built-in `readthedocs` theme (no Material features there; mermaid via the mermaid.js script in `extra_javascript` and `fence_div_format`). Root files are included with `--8<--` snippets, so their links must be absolute URLs.
+- Docs: one MkDocs site, `mkdocs.yml` (built-in `readthedocs` theme) → GitHub Pages only (no Read the Docs): `docs/index.md` + `docs/user/` (user guide for non-programmers, kept in step with the short user guide in `README.md`) and `docs/dev/` (architecture, design with mermaid via mermaid.js and `fence_div_format`, API via mkdocstrings). No Material features (tabs, content.code.copy). Root files are included with `--8<--` snippets, so their links must be absolute URLs.
 - Prompts: every prompt is versioned in `.claude/prompts/<UTC date>.md` by the `UserPromptSubmit` hook (`scripts/log_prompt.py`, `.claude/settings.json`). Answers to Claude's multiple-choice questions are not captured by the hook: add them by hand before committing.
 - Claude co-authorship: the prepare-commit-msg hook adds `Co-Authored-By: Claude` when `CLAUDECODE=1`.
 

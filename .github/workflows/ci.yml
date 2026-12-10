@@ -20,7 +20,7 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  TEST_AND_DOCS_HOOKS: pytest,docs-user,docs-dev
+  TEST_AND_DOCS_HOOKS: pytest,docs
 
 jobs:
   lint:
@@ -73,7 +73,5 @@ jobs:
           enable-cache: true
       - name: Install dependencies
         run: uv sync --frozen --all-groups
-      - name: User guide build (GitHub Pages)
-        run: uv run --frozen pre-commit run docs-user --all-files
-      - name: Developer docs build (Read the Docs)
-        run: uv run --frozen pre-commit run docs-dev --all-files
+      - name: Docs build (GitHub Pages)
+        run: uv run --frozen pre-commit run docs --all-files
