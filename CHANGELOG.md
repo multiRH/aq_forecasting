@@ -47,6 +47,11 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`) and stopped at the end unless
   `mlflow.server.keep_running`; settings `mlflow.server.*`.
 
+- README badges: license, REUSE, project status (WIP), CI, docs, Python, uv, Ruff, pre-commit,
+  Conventional Commits, citation.
+- REUSE compliance: `REUSE.toml` (all files MIT, multiRH project), `LICENSES/MIT.txt` and a
+  `reuse lint` pre-commit hook (part of the CI `lint` job).
+
 ### Changed
 - Documentation: one site on GitHub Pages in the Read the Docs layout, with a user guide
   and a developer section (API reference included); a short user guide in the README.

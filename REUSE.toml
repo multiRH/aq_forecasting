@@ -1,0 +1,9 @@
+# Licensing of every file in the repository (REUSE specification 3.3, https://reuse.software).
+# Checked by the `reuse` pre-commit hook; the full licence text is in LICENSES/MIT.txt.
+version = 1
+
+[[annotations]]
+path = "**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 multiRH project"
+SPDX-License-Identifier = "MIT"

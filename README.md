@@ -1,8 +1,16 @@
 # aq_forecasting
 
-[![CI](https://github.com/multiRH/aq_forecasting/actions/workflows/ci.yml/badge.svg)](https://github.com/multiRH/aq_forecasting/actions/workflows/ci.yml)
-[![Docs](https://img.shields.io/badge/docs-GitHub%20Pages-blue)](https://multirh.github.io/aq_forecasting/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![REUSE status](https://api.reuse.software/badge/github.com/multiRH/aq_forecasting)](https://api.reuse.software/info/github.com/multiRH/aq_forecasting)
+[![Project status: WIP](https://www.repostatus.org/badges/latest/wip.svg)](https://www.repostatus.org/#wip)
+[![CI](https://github.com/multiRH/aq_forecasting/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/multiRH/aq_forecasting/actions/workflows/ci.yml)
+[![Docs](https://github.com/multiRH/aq_forecasting/actions/workflows/pages.yml/badge.svg?branch=main)](https://multirh.github.io/aq_forecasting/)
+[![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)](pyproject.toml)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+[![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](.pre-commit-config.yaml)
+[![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
+[![Citation](https://img.shields.io/badge/cite-CITATION.cff-blue)](CITATION.cff)
 
 Multi-step CO2 forecasting for indoor air-quality monitoring stations. From the
 readings of a station (CO2, temperature, humidity, VOC), an LSTM model per

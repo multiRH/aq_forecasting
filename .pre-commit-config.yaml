@@ -23,6 +23,12 @@ repos:
         exclude: ^uv\.lock$
       - id: detect-private-key
 
+  # Licence and copyright of every file (REUSE.toml, LICENSES/); behind the REUSE badge.
+  - repo: https://github.com/fsfe/reuse-tool
+    rev: v6.3.0
+    hooks:
+      - id: reuse
+
   # Tools run from the project environment, so versions come from uv.lock
   # (the same versions locally and in CI).
   - repo: local
