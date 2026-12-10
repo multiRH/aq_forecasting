@@ -18,6 +18,12 @@ Steps, in pipeline order:
 
 Progress bars: one for the steps, one per station in ``consolidate`` and ``prepare``,
 and Optuna's own bar over the trials. ``--logging.progress false`` turns them off.
+
+MLflow: ``optuna`` and ``train`` log to an MLflow tracking server. If ``MLFLOW_TRACKING_URI``
+is set (environment or ``.env``), that server is used (e.g. the cloud server). Otherwise a
+local server on ``http://127.0.0.1:5000`` is reused if one is running, or started for the
+run: run and model metadata in ``mlruns/mlflow.db`` (SQLite), artifacts in ``mlartifacts/``
+(settings ``mlflow.server.*``). ``--mlflow.enabled false`` turns tracking off.
 """
 
 from __future__ import annotations
@@ -26,11 +32,17 @@ import argparse
 import importlib
 import logging
 import os
+import signal
+import subprocess
 import sys
+import time
+import urllib.request
 from collections.abc import Callable, Iterable, Iterator
 from contextlib import contextmanager
+from pathlib import Path
 
 import pandas as pd
+from dotenv import load_dotenv
 from tqdm import tqdm
 from tqdm.contrib.logging import logging_redirect_tqdm
 
@@ -56,6 +68,17 @@ STEP_RUNTIME_LOGGERS = {
         "aq_forecasting.utils.mlflow_handler",
     ],
     "train": ["aq_forecasting.training.train", "aq_forecasting.utils.mlflow_handler"],
+}
+# Steps that log to MLflow, and the defaults of the local tracking server (mlflow.server.*).
+MLFLOW_STEPS = {"optuna", "train"}
+MLFLOW_SERVER_DEFAULTS = {
+    "host": "127.0.0.1",
+    "port": 5000,
+    "backend_store_uri": "sqlite:///mlruns/mlflow.db",
+    "artifacts_destination": "mlartifacts",
+    "log_file": "mlruns/server.log",
+    "start_timeout": 120,
+    "keep_running": False,
 }
 
 
@@ -279,6 +302,118 @@ def run_train(config: ConfigHandler, logger: LoggerHandler) -> None:
     train.main(config)
 
 
+def mlflow_server_healthy(url: str, timeout: float = 2.0) -> bool:
+    """Return whether an MLflow server answers ``GET {url}/health`` with status 200."""
+    try:
+        with urllib.request.urlopen(f"{url}/health", timeout=timeout) as response:
+            return response.status == 200
+    except (OSError, ValueError):
+        return False
+
+
+def start_mlflow_server(settings: dict, keep_running: bool) -> subprocess.Popen:
+    """Start ``mlflow server`` in the background with ``settings`` (see MLFLOW_SERVER_DEFAULTS).
+
+    Creates the folders of the SQLite store and the log file. A server that keeps running
+    after the pipeline gets its own process group, so Ctrl+C in the terminal does not stop it.
+    """
+    store = str(settings["backend_store_uri"])
+    if store.startswith("sqlite:///"):
+        Path(store.removeprefix("sqlite:///")).parent.mkdir(parents=True, exist_ok=True)
+    log_path = Path(settings["log_file"])
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    command = [
+        sys.executable, "-m", "mlflow", "server",
+        "--host", str(settings["host"]),
+        "--port", str(settings["port"]),
+        "--workers", "1",
+        "--backend-store-uri", store,
+        "--artifacts-destination", str(settings["artifacts_destination"]),
+        "--serve-artifacts",
+    ]  # fmt: skip
+    options: dict = {"start_new_session": True}
+    if os.name == "nt":
+        flags = subprocess.CREATE_NEW_PROCESS_GROUP
+        options = {"creationflags": flags | (subprocess.DETACHED_PROCESS if keep_running else 0)}
+    with log_path.open("ab") as log:
+        return subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, **options)
+
+
+def stop_process_tree(process: subprocess.Popen, timeout: float = 15) -> None:
+    """Stop ``process`` and its children (``mlflow server`` runs its web server as a child)."""
+    if process.poll() is not None:
+        return
+    if os.name == "nt":
+        subprocess.run(
+            ["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True, check=False
+        )
+    else:
+        os.killpg(process.pid, signal.SIGTERM)
+    try:
+        process.wait(timeout=timeout)
+    except subprocess.TimeoutExpired:
+        process.kill()
+
+
+@contextmanager
+def mlflow_tracking(
+    config: ConfigHandler, steps: list[str], logger: LoggerHandler
+) -> Iterator[None]:
+    """Provide an MLflow tracking server for the steps that log to MLflow.
+
+    Uses ``MLFLOW_TRACKING_URI`` when it is set (environment or ``.env``). Otherwise reuses a
+    local server already running at ``mlflow.server.host:port``, or starts one and sets
+    ``MLFLOW_TRACKING_URI`` for the run. The started server is stopped at the end unless
+    ``mlflow.server.keep_running`` is true.
+    """
+    if not MLFLOW_STEPS.intersection(steps) or not config.get("mlflow.enabled", True):
+        yield
+        return
+    load_dotenv()  # same source as MLflowHandler; values already in the environment win
+    remote = os.environ.get("MLFLOW_TRACKING_URI")
+    if remote:
+        logger.info("MLflow tracking server %s (MLFLOW_TRACKING_URI)", remote)
+        yield
+        return
+
+    settings = {**MLFLOW_SERVER_DEFAULTS, **(config.get("mlflow.server") or {})}
+    url = f"http://{settings['host']}:{settings['port']}"
+    keep_running = bool(settings["keep_running"])
+    process = None
+    if mlflow_server_healthy(url):
+        logger.info("MLflow tracking server %s (already running)", url)
+    else:
+        logger.info(
+            "Starting the local MLflow server %s: metadata %s, artifacts %s, log %s",
+            url, settings["backend_store_uri"], settings["artifacts_destination"],
+            settings["log_file"],
+        )  # fmt: skip
+        process = start_mlflow_server(settings, keep_running)
+        deadline = time.monotonic() + float(settings["start_timeout"])
+        while not mlflow_server_healthy(url):
+            if process.poll() is not None or time.monotonic() > deadline:
+                stop_process_tree(process)
+                raise RuntimeError(
+                    f"The MLflow server did not start at {url}; see {settings['log_file']}"
+                )
+            time.sleep(1)
+        logger.info("MLflow tracking server %s started (pid %d)", url, process.pid)
+
+    os.environ["MLFLOW_TRACKING_URI"] = url
+    try:
+        yield
+    finally:
+        os.environ.pop("MLFLOW_TRACKING_URI", None)
+        if process is not None and not keep_running:
+            stop_process_tree(process)
+            logger.info(
+                "MLflow server stopped; runs and models stay in %s and %s",
+                settings["backend_store_uri"], settings["artifacts_destination"],
+            )  # fmt: skip
+        elif process is not None:
+            logger.info("MLflow server keeps running at %s (pid %d)", url, process.pid)
+
+
 RUNNERS: dict[str, Callable[[ConfigHandler, LoggerHandler], object]] = {
     "consolidate": run_consolidate,
     "prepare": run_prepare,
@@ -296,17 +431,21 @@ def main(argv: list[str] | None = None) -> int:
     logger.info("Config %s, steps %s", args.config, steps)
     show = progress_enabled(config)
     prepare_step_loggers(steps, log_level(config))
-    with progress_logging(show):
-        bar = progress(steps, "Pipeline", "step", show)
-        for step in bar:
-            bar.set_postfix_str(step)
-            logger.info("Step %s: start", step)
-            try:
-                RUNNERS[step](config, logger)
-            except Exception:
-                logger.exception("Step %s failed", step)
-                return 1
-            logger.info("Step %s: done", step)
+    try:
+        with mlflow_tracking(config, steps, logger), progress_logging(show):
+            bar = progress(steps, "Pipeline", "step", show)
+            for step in bar:
+                bar.set_postfix_str(step)
+                logger.info("Step %s: start", step)
+                try:
+                    RUNNERS[step](config, logger)
+                except Exception:
+                    logger.exception("Step %s failed", step)
+                    return 1
+                logger.info("Step %s: done", step)
+    except RuntimeError as error:  # the MLflow server could not be started
+        logger.error("%s", error)
+        return 1
     return 0
 
 

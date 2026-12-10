@@ -19,6 +19,28 @@ key (`--section.key VALUE`, value parsed as YAML), the alias `--station` for
 `data.station`, and `--best-params FILE` for Optuna results. Exit code 0 means all
 steps finished, 1 that a step failed (see the log in `artifacts/`).
 
+### MLflow tracking server
+
+`optuna` and `train` log through `MLflowHandler`, which reads `MLFLOW_TRACKING_URI`.
+`main.py` wraps the steps in `mlflow_tracking()`:
+
+1. `mlflow.enabled` false, or no MLflow step: nothing happens.
+2. `MLFLOW_TRACKING_URI` set (environment or `.env`): that server is used, e.g. the
+   cloud server of `environment_infra`, with `MLFLOW_TRACKING_USERNAME`/`PASSWORD`.
+3. Otherwise a server already answering `GET /health` at
+   `http://{mlflow.server.host}:{port}` (default `127.0.0.1:5000`) is reused.
+4. Otherwise `python -m mlflow server --workers 1 --backend-store-uri
+   sqlite:///mlruns/mlflow.db --artifacts-destination mlartifacts --serve-artifacts`
+   is started in the background (output in `mlruns/server.log`), polled until healthy
+   (`start_timeout`, about 50 s on Windows), and `MLFLOW_TRACKING_URI` is set for the
+   run. At the end the process tree is stopped (`taskkill /T` on Windows, the process
+   group elsewhere) unless `mlflow.server.keep_running` is true. A server that does
+   not start makes `main.py` exit with code 1 before the first step.
+
+Paths are relative to the working directory, like Optuna's and the plots'. Because the
+server proxies artifacts (`--serve-artifacts`), clients upload over HTTP, so the same
+code works against the local and the cloud server.
+
 ### Progress bars
 
 `main.py` shows a `Pipeline` bar over the steps, a per-station bar in `consolidate`

@@ -42,6 +42,11 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   trailer to commits made from Claude Code), `token_usage.py` (token usage per branch).
 - Tests for the package entry point, `setup_project.py`, the scripts and the metadata files.
 
+- `main.py` provides an MLflow tracking server for `optuna` and `train`: `MLFLOW_TRACKING_URI`
+  if set, else a local server on `127.0.0.1:5000`, reused or started for the run (SQLite
+  metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`) and stopped at the end unless
+  `mlflow.server.keep_running`; settings `mlflow.server.*`.
+
 ### Changed
 - Documentation: one site on GitHub Pages in the Read the Docs layout, with a user guide
   and a developer section (API reference included); a short user guide in the README.
