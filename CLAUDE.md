@@ -46,6 +46,6 @@ Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default)
 
 - `.claude/settings.json` denies pushing to `main`, force pushes and remote branch deletion: work on a branch (`feat/…`, `fix/…`, `docs/…`, `refactor/…`, `chore/…`).
 - Conventional Commits subjects (commit-msg hook; CI checks the PR title), signed off (`git commit -s`).
-- **Before opening a PR**, update in the same branch: `.gitignore`, `CLAUDE.md`, `README.md`, `CHANGELOG.md` (entry under `[Unreleased]` plus a Development metrics row with `scripts/token_usage.py` output) and `docs/` when behaviour changes. Ask the user before pushing or opening the PR; never merge.
+- **Before opening a PR**, update in the same branch: `.gitignore`, `CLAUDE.md`, `README.md`, `CHANGELOG.md` (entry under `[Unreleased]` plus a Development metrics row: PR, merge date, commits, `scripts/token_usage.py` output) and `docs/` when behaviour changes. Ask the user before pushing or opening the PR; never merge.
 - Ask before deleting anything, including `git rm --cached`.
 - Use `/data-check` when data flows change, `/eval-check` for model/data/threshold changes, `/release-check` before a PR.

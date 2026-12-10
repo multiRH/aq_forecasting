@@ -40,7 +40,7 @@ Update, in the same PR:
 - [ ] `CLAUDE.md`: commands, architecture and status are current.
 - [ ] `README.md`: install, usage and status are current.
 - [ ] `CHANGELOG.md`: entry under **[Unreleased]** plus a row in **Development metrics**
-      (commits and the output of `uv run python scripts/token_usage.py`).
+      (merge date, commits and the output of `uv run python scripts/token_usage.py`).
 - [ ] `docs/`: user guide and developer docs reflect the change.
 
 The pull-request template repeats this checklist. A maintainer reviews and merges.

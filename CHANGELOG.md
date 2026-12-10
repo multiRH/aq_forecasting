@@ -5,7 +5,8 @@ All notable changes to this project are documented here. The format follows
 [Semantic Versioning](https://semver.org/).
 
 Every pull request adds its changes under **[Unreleased]** and one line to
-**Development metrics**, with the PR number, the number of commits and the AI
+**Development metrics**, with the PR number, the merge date (the expected date when the PR is opened; correct it
+if the merge is later), the number of commits and the AI
 token usage printed by `uv run python scripts/token_usage.py` (run it on the PR
 branch). Add the cost reported by `/cost` in Claude Code if you track it.
 
@@ -53,6 +54,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `reuse lint` pre-commit hook (part of the CI `lint` job).
 
 ### Changed
+- CHANGELOG: the Development metrics table has a merge date column.
 - Documentation: one site on GitHub Pages in the Read the Docs layout, with a user guide
   and a developer section (API reference included); a short user guide in the README.
 - CI split into the jobs `lint` (with the PR-title check), `test (ubuntu-latest)`,
@@ -85,13 +87,14 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   (incl. M14: consolidate reports success when input files fail to load).
 
 ### Development metrics
-| PR | Commits | AI assistant usage |
-| --- | --- | --- |
-| [#1](https://github.com/multiRH/aq_forecasting/pull/1) `chore/project-scaffolding` | 1 | Claude Code (claude-opus-5-5): 33 requests, 49,753 output / 3,424,067 total tokens |
-| [#2](https://github.com/multiRH/aq_forecasting/pull/2) `refactor/port-aq-edge` | 7 | Claude Code (claude-opus-5-5): 112 requests, 125,257 output / 28,647,234 total tokens (excludes the review subagent) |
-| [#4](https://github.com/multiRH/aq_forecasting/pull/4) `docs/single-pages-site` | 2 | Claude Code (claude-opus-5-5): 22 requests, 19,317 output / 4,623,101 total tokens |
-| [#5](https://github.com/multiRH/aq_forecasting/pull/5) `feat/local-mlflow-server` | 2 | Claude Code (claude-opus-5-5): 18 requests, 18,086 output / 2,250,029 total tokens |
-| [#6](https://github.com/multiRH/aq_forecasting/pull/6) `chore/readme-badges` | 2 | Claude Code (claude-opus-5-5): 9 requests, 5,563 output / 1,273,916 total tokens |
+| PR | Merged | Commits | AI assistant usage |
+| --- | --- | --- | --- |
+| [#1](https://github.com/multiRH/aq_forecasting/pull/1) `chore/project-scaffolding` | 2026-12-08 | 1 | Claude Code (claude-opus-5-5): 33 requests, 49,753 output / 3,424,067 total tokens |
+| [#2](https://github.com/multiRH/aq_forecasting/pull/2) `refactor/port-aq-edge` | 2026-12-08 (via #3) | 7 | Claude Code (claude-opus-5-5): 112 requests, 125,257 output / 28,647,234 total tokens (excludes the review subagent) |
+| [#4](https://github.com/multiRH/aq_forecasting/pull/4) `docs/single-pages-site` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 22 requests, 19,317 output / 4,623,101 total tokens |
+| [#5](https://github.com/multiRH/aq_forecasting/pull/5) `feat/local-mlflow-server` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 18 requests, 18,086 output / 2,250,029 total tokens |
+| [#6](https://github.com/multiRH/aq_forecasting/pull/6) `chore/readme-badges` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 9 requests, 5,563 output / 1,273,916 total tokens |
+| [#7](https://github.com/multiRH/aq_forecasting/pull/7) `docs/changelog-dates` | 2026-12-10 | 1 | Claude Code (claude-opus-5-5): 4 requests, 1,708 output / 653,589 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
