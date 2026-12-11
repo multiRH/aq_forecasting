@@ -19,11 +19,12 @@ Steps, in pipeline order:
 Progress bars: one for the steps, one per station in ``consolidate`` and ``prepare``,
 and Optuna's own bar over the trials. ``--logging.progress false`` turns them off.
 
-MLflow: ``optuna`` and ``train`` log to an MLflow tracking server. If ``MLFLOW_TRACKING_URI``
-is set (environment or ``.env``), that server is used (e.g. the cloud server). Otherwise a
-local server on ``http://127.0.0.1:5000`` is reused if one is running, or started for the
-run: run and model metadata in ``mlruns/mlflow.db`` (SQLite), artifacts in ``mlartifacts/``
-(settings ``mlflow.server.*``). ``--mlflow.enabled false`` turns tracking off.
+MLflow: ``optuna`` and ``train`` log to the local MLflow server on ``http://127.0.0.1:5000``,
+reused if one is running, otherwise started for the run: run and model metadata in
+``mlruns/mlflow.db`` (SQLite), artifacts in ``mlartifacts/`` (settings ``mlflow.server.*``).
+``MLFLOW_TRACKING_URI`` is set to it for the run; a value already in the environment is
+ignored. Only ``--mlflow.tracking_uri URL`` selects another server (e.g. the cloud server).
+``--mlflow.enabled false`` turns tracking off.
 """
 
 from __future__ import annotations
@@ -42,7 +43,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pandas as pd
-from dotenv import load_dotenv
+from dotenv import dotenv_values, find_dotenv
 from tqdm import tqdm
 from tqdm.contrib.logging import logging_redirect_tqdm
 
@@ -356,24 +357,50 @@ def stop_process_tree(process: subprocess.Popen, timeout: float = 15) -> None:
 
 
 @contextmanager
+def tracking_uri(url: str, previous: str | None) -> Iterator[None]:
+    """Set ``MLFLOW_TRACKING_URI`` to ``url`` (read by MLflowHandler), then restore it."""
+    os.environ["MLFLOW_TRACKING_URI"] = url
+    try:
+        yield
+    finally:
+        if previous is None:
+            os.environ.pop("MLFLOW_TRACKING_URI", None)
+        else:
+            os.environ["MLFLOW_TRACKING_URI"] = previous
+
+
+@contextmanager
 def mlflow_tracking(
     config: ConfigHandler, steps: list[str], logger: LoggerHandler
 ) -> Iterator[None]:
     """Provide an MLflow tracking server for the steps that log to MLflow.
 
-    Uses ``MLFLOW_TRACKING_URI`` when it is set (environment or ``.env``). Otherwise reuses a
-    local server already running at ``mlflow.server.host:port``, or starts one and sets
-    ``MLFLOW_TRACKING_URI`` for the run. The started server is stopped at the end unless
-    ``mlflow.server.keep_running`` is true.
+    The server is ``mlflow.tracking_uri`` when set (a remote server, e.g. the cloud one),
+    otherwise the local one at ``mlflow.server.host:port``: reused when it is running, else
+    started here and stopped at the end unless ``mlflow.server.keep_running`` is true.
+    ``MLFLOW_TRACKING_URI`` is set to that server for the run (an earlier value in the
+    environment is ignored and restored afterwards).
     """
     if not MLFLOW_STEPS.intersection(steps) or not config.get("mlflow.enabled", True):
         yield
         return
-    load_dotenv()  # same source as MLflowHandler; values already in the environment win
-    remote = os.environ.get("MLFLOW_TRACKING_URI")
+    previous = os.environ.get("MLFLOW_TRACKING_URI")
+    if previous:
+        logger.info("Ignoring MLFLOW_TRACKING_URI=%s from the environment", previous)
+    dotenv_file = find_dotenv(usecwd=True)
+    if dotenv_file and dotenv_values(dotenv_file).get("MLFLOW_TRACKING_URI"):
+        # MLflowHandler reloads .env with override=True (known issue M11) and would use it.
+        logger.warning(
+            "%s sets MLFLOW_TRACKING_URI, which overrides the server chosen here; remove it "
+            "and use --mlflow.tracking_uri for a remote server",
+            dotenv_file,
+        )
+
+    remote = config.get("mlflow.tracking_uri")
     if remote:
-        logger.info("MLflow tracking server %s (MLFLOW_TRACKING_URI)", remote)
-        yield
+        logger.info("MLflow tracking server %s (mlflow.tracking_uri)", remote)
+        with tracking_uri(str(remote), previous):
+            yield
         return
 
     settings = {**MLFLOW_SERVER_DEFAULTS, **(config.get("mlflow.server") or {})}
@@ -399,11 +426,10 @@ def mlflow_tracking(
             time.sleep(1)
         logger.info("MLflow tracking server %s started (pid %d)", url, process.pid)
 
-    os.environ["MLFLOW_TRACKING_URI"] = url
     try:
-        yield
+        with tracking_uri(url, previous):
+            yield
     finally:
-        os.environ.pop("MLFLOW_TRACKING_URI", None)
         if process is not None and not keep_running:
             stop_process_tree(process)
             logger.info(

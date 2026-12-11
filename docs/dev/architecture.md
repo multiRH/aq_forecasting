@@ -47,9 +47,9 @@ flowchart LR
 
 ## Tracking
 
-`main.py` gives `optuna` and `train` an MLflow tracking server: the one in
-`MLFLOW_TRACKING_URI` (e.g. the cloud server) or a local one on `127.0.0.1:5000` that it
-reuses or starts (metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`); see
+`main.py` gives `optuna` and `train` an MLflow tracking server: a local one on
+`127.0.0.1:5000` that it reuses or starts, or the one in `mlflow.tracking_uri` (e.g. the
+cloud server) (metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`); see
 [usage](usage.md#mlflow-tracking-server).
 - Known violations of these rules in the moved code (H2, H3, M5) are listed in
   [design](design.md#known-issues-and-improvements).
