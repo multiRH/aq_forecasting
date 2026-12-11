@@ -13,6 +13,10 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- GitHub Codespaces dev container (`.devcontainer/`): Python 3.12, uv, all dependency
+  groups, hooks, forwarded ports for MLflow (5000) and the docs (8000); the real test subset
+  is copied from the private repo `multiRH/aq_forecasting-data` into `data/` (git-ignored,
+  persistent per Codespace). Guide `docs/dev/codespaces.md`, README badge.
 - GitHub Pages enabled for the user guide (source: GitHub Actions, deployed from `main`).
 - Progress bars in `main.py`: steps, stations (`consolidate`, `prepare`) and Optuna trials;
   log lines routed through tqdm; `logging.progress` turns them off.

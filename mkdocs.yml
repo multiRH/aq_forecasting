@@ -40,6 +40,7 @@ nav:
       - Quality gates: dev/quality.md
       - API reference: dev/api.md
       - Contributing: dev/contributing.md
+      - Review in Codespaces: dev/codespaces.md
       - Changelog: dev/changelog.md
 
 plugins:
