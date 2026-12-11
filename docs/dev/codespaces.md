@@ -42,7 +42,7 @@ uv run pre-commit run --all-files        # the same checks as CI
 uv run pytest                            # tests and coverage
 ```
 
-A short run of the whole pipeline on the real subset (about 5 minutes on 4 cores;
+A short run of the whole pipeline on the real subset (about 10 minutes on 4 cores;
 1 Optuna trial, 2 epochs; the local MLflow server starts by itself):
 
 ```bash
