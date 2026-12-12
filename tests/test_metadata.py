@@ -1,5 +1,6 @@
 """Keep the project metadata files consistent with each other."""
 
+import json
 import re
 import tomllib
 from pathlib import Path
@@ -49,3 +50,14 @@ def test_required_project_files_exist():
         "mkdocs.yml",
     ]:
         assert (ROOT / name).is_file(), name
+
+
+def test_devcontainer_runs_existing_scripts_and_requests_the_data_repo():
+    devcontainer = json.loads((ROOT / ".devcontainer" / "devcontainer.json").read_text("utf-8"))
+    for key in ("postCreateCommand", "postStartCommand"):
+        script = devcontainer[key].split()[-1]
+        assert (ROOT / script).is_file(), script
+    repos = devcontainer["customizations"]["codespaces"]["repositories"]
+    assert repos == {"multiRH/aq_forecasting-data": {"permissions": {"contents": "read"}}}
+    fetch = (ROOT / ".devcontainer" / "fetch-test-data.sh").read_text("utf-8")
+    assert "data/air/consolidated" in fetch and "data/" in (ROOT / ".gitignore").read_text()

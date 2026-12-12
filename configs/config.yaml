@@ -63,8 +63,10 @@ visualization:
 
 mlflow:
   enabled: True
-  # Tracking server for the optuna and train steps. MLFLOW_TRACKING_URI (environment or .env)
-  # selects a remote server; otherwise main.py reuses or starts this local one.
+  # Tracking server for the optuna and train steps: main.py reuses or starts this local
+  # server (an MLFLOW_TRACKING_URI already in the environment is ignored). Set tracking_uri
+  # to use a remote server instead (credentials: MLFLOW_TRACKING_USERNAME / _PASSWORD).
+  tracking_uri: null      # e.g. https://mlflow.example.org
   server:
     host: 127.0.0.1
     port: 5000

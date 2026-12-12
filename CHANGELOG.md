@@ -13,6 +13,10 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- GitHub Codespaces dev container (`.devcontainer/`): Python 3.12, uv, all dependency
+  groups, hooks, forwarded ports for MLflow (5000) and the docs (8000); the real test subset
+  is copied from the private repo `multiRH/aq_forecasting-data` into `data/` (git-ignored,
+  persistent per Codespace). Guide `docs/dev/codespaces.md`, README badge.
 - GitHub Pages enabled for the user guide (source: GitHub Actions, deployed from `main`).
 - Progress bars in `main.py`: steps, stations (`consolidate`, `prepare`) and Optuna trials;
   log lines routed through tqdm; `logging.progress` turns them off.
@@ -43,10 +47,12 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   trailer to commits made from Claude Code), `token_usage.py` (token usage per branch).
 - Tests for the package entry point, `setup_project.py`, the scripts and the metadata files.
 
-- `main.py` provides an MLflow tracking server for `optuna` and `train`: `MLFLOW_TRACKING_URI`
-  if set, else a local server on `127.0.0.1:5000`, reused or started for the run (SQLite
+- `main.py` provides an MLflow tracking server for `optuna` and `train`: `mlflow.tracking_uri`
+  if set (remote server), else a local server on `127.0.0.1:5000`, reused or started for the run (SQLite
   metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`) and stopped at the end unless
-  `mlflow.server.keep_running`; settings `mlflow.server.*`.
+  `mlflow.server.keep_running`; settings `mlflow.server.*`. An `MLFLOW_TRACKING_URI` already
+  in the environment is ignored (a leftover value used to send runs to an old server); a
+  `.env` entry is reported with a warning.
 
 - README badges: license, REUSE, project status (WIP), CI, docs, Python, uv, Ruff, pre-commit,
   Conventional Commits, citation.
@@ -95,6 +101,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#5](https://github.com/multiRH/aq_forecasting/pull/5) `feat/local-mlflow-server` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 18 requests, 18,086 output / 2,250,029 total tokens |
 | [#6](https://github.com/multiRH/aq_forecasting/pull/6) `chore/readme-badges` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 9 requests, 5,563 output / 1,273,916 total tokens |
 | [#7](https://github.com/multiRH/aq_forecasting/pull/7) `docs/changelog-dates` | 2026-12-10 | 1 | Claude Code (claude-opus-5-5): 4 requests, 1,708 output / 653,589 total tokens |
+| [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` | 2026-12-12 | 4 | Claude Code (claude-opus-5-5): 36 requests, 24,434 output / 6,907,012 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
