@@ -101,6 +101,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#5](https://github.com/multiRH/aq_forecasting/pull/5) `feat/local-mlflow-server` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 18 requests, 18,086 output / 2,250,029 total tokens |
 | [#6](https://github.com/multiRH/aq_forecasting/pull/6) `chore/readme-badges` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 9 requests, 5,563 output / 1,273,916 total tokens |
 | [#7](https://github.com/multiRH/aq_forecasting/pull/7) `docs/changelog-dates` | 2026-12-10 | 1 | Claude Code (claude-opus-5-5): 4 requests, 1,708 output / 653,589 total tokens |
+| [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` | 2026-12-12 | 4 | Claude Code (claude-opus-5-5): 36 requests, 24,434 output / 6,907,012 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
