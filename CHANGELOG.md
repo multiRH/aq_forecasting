@@ -19,6 +19,11 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `mlflow.registry.model_name` (`aq-co2-{station}`), with the alias `challenger` and
   lineage tags (git commit, package version, data window, split dates, hyperparameter
   key). `predict` takes the last window of measurements and returns the forecast in ppm.
+- Pydantic data and model contract (`aq_forecasting.registry.schemas`): `Measurement`
+  (a station reading with units and ranges), `ForecastRequest` / `ForecastResponse` (the
+  typed input and output of the registered model; MLflow builds the signature from them
+  and validates requests), `ForecasterSpec` (stored with each model and as model
+  metadata). `scripts/export_schemas.py` writes their JSON Schema for the platform.
 - `visualization.show_plots` (default false): `main.py` draws plots off-screen, so the
   `train` step no longer opens a window per plot and waits for it to be closed.
 - GitHub Pages enabled for the user guide (source: GitHub Actions, deployed from `main`).
@@ -111,7 +116,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#6](https://github.com/multiRH/aq_forecasting/pull/6) `chore/readme-badges` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 9 requests, 5,563 output / 1,273,916 total tokens |
 | [#7](https://github.com/multiRH/aq_forecasting/pull/7) `docs/changelog-dates` | 2026-12-10 | 1 | Claude Code (claude-opus-5-5): 4 requests, 1,708 output / 653,589 total tokens |
 | [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` (Codespaces added, then removed; only the MLflow fix remains) | 2026-12-13 | 6 | Claude Code (claude-opus-5-5; claude-haiku-5-5 for a web-fetch subagent): 72 requests, 53,698 output / 10,434,824 total tokens |
-| [#9](https://github.com/multiRH/aq_forecasting/pull/9) `feat/model-registry` | 2026-12-13 | 2 | Claude Code (claude-opus-5-5): 34 requests, 24,947 output / 6,749,015 total tokens |
+| [#9](https://github.com/multiRH/aq_forecasting/pull/9) `feat/model-registry` | 2026-12-13 | 3 | Claude Code (claude-opus-5-5): 72 requests, 62,160 output / 16,146,369 total tokens |
 
 ## [0.1.0] - 2026-12-07
 

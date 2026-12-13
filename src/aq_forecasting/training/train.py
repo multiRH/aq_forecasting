@@ -29,7 +29,7 @@ from aq_forecasting.utils.visualization import (
     plot_forecast_vs_ground_truth, plot_single_horizon_forecast
 )
 from aq_forecasting.utils.mlflow_handler import MLflowHandler, generate_custom_run_name
-from aq_forecasting.registry.forecaster import ForecasterSpec
+from aq_forecasting.registry.schemas import ForecasterSpec
 from aq_forecasting.registry.versions import find_version, git_commit, load_network, register_forecaster
 import aq_forecasting
 
@@ -424,6 +424,7 @@ def main(config=None):
                     target=target,
                     input_sequence_length=preprocessing_config['input_sequence_length'],
                     output_sequence_length=preprocessing_config['output_sequence_length'],
+                    freq=config.get('prepare.freq'),
                 )
                 lineage = {
                     "model_key": model_name,

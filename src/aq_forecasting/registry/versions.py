@@ -16,16 +16,15 @@ from pathlib import Path
 
 import mlflow
 import mlflow.pyfunc
-import pandas as pd
 import torch
 from mlflow import MlflowClient
-from mlflow.models import infer_signature
 
 import aq_forecasting
-from aq_forecasting.registry.forecaster import CO2Forecaster, ForecasterSpec, save_parts
+from aq_forecasting.registry.forecaster import CO2Forecaster, save_parts
+from aq_forecasting.registry.schemas import ForecasterSpec
 
 MODEL_ARTIFACT = "forecaster"
-SERVING_PACKAGES = ("torch", "numpy", "pandas", "scikit-learn", "mlflow")
+SERVING_PACKAGES = ("torch", "numpy", "pandas", "pydantic", "scikit-learn", "mlflow")
 
 
 def git_commit(cwd: Path | str | None = None) -> str:
@@ -51,13 +50,6 @@ def pip_requirements() -> list[str]:
         except PackageNotFoundError:
             pins.append(package)
     return pins
-
-
-def model_signature(spec: ForecasterSpec):
-    """Signature of :class:`CO2Forecaster`: feature columns in, ``h1`` … ``hN`` out."""
-    window = pd.DataFrame(0.0, index=range(spec.input_sequence_length), columns=spec.features)
-    forecast = pd.DataFrame([[0.0] * spec.output_sequence_length], columns=spec.output_columns)
-    return infer_signature(window, forecast)
 
 
 def register_forecaster(
@@ -91,7 +83,8 @@ def register_forecaster(
             artifacts=save_parts(Path(tmp), spec, network, scaler),
             code_paths=[str(Path(aq_forecasting.__file__).parent)],
             pip_requirements=pip_requirements(),
-            signature=model_signature(spec),
+            # Readable without loading the model: mlflow.models.get_model_info(uri).metadata
+            metadata={"forecaster_spec": spec.model_dump(mode="json")},
         )
     model_version = mlflow.register_model(info.model_uri, name, tags=tags or {})
     client = MlflowClient()
