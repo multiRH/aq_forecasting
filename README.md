@@ -88,8 +88,8 @@ checklist, and [CHANGELOG.md](CHANGELOG.md) for changes and development metrics
 (including AI token usage per PR).
 
 **Review a pull request in GitHub Codespaces**: on the PR, *Code → Codespaces → Create
-codespace*. Everything is installed, and with read access to the private
-`multiRH/aq_forecasting-data` repo the real test data is in `data/` too
+codespace*. Everything is installed, and with the Codespaces secret `AQ_TEST_DATA` a small
+real test subset is in `data/` too; the data is in no git repository
 ([guide](https://multirh.github.io/aq_forecasting/dev/codespaces/)).
 
 ## Citation

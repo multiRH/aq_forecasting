@@ -8,5 +8,5 @@ export PATH="$HOME/.local/bin:$PATH"
 uv sync --all-groups --locked
 uv run pre-commit install
 uv run pre-commit install-hooks
-bash .devcontainer/fetch-test-data.sh
+bash .devcontainer/restore-test-data.sh
 echo "Ready. Try: uv run pytest   or see docs/dev/codespaces.md"

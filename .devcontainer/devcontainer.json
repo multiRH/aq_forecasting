@@ -9,7 +9,13 @@
     "memory": "8gb"
   },
   "postCreateCommand": "bash .devcontainer/post-create.sh",
-  "postStartCommand": "bash .devcontainer/fetch-test-data.sh",
+  "postStartCommand": "bash .devcontainer/restore-test-data.sh",
+  "secrets": {
+    "AQ_TEST_DATA": {
+      "description": "Real test subset (packed station CSVs); ask a maintainer for the value.",
+      "documentationUrl": "https://multirh.github.io/aq_forecasting/dev/codespaces/"
+    }
+  },
   "forwardPorts": [
     5000,
     8000
@@ -31,13 +37,6 @@
   },
   "customizations": {
     "codespaces": {
-      "repositories": {
-        "multiRH/aq_forecasting-data": {
-          "permissions": {
-            "contents": "read"
-          }
-        }
-      },
       "openFiles": [
         "README.md"
       ]
