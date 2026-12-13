@@ -69,10 +69,10 @@ To browse them in your web browser, keep the server running after the run and op
 uv run python main.py --steps train --station UTEC --mlflow.server.keep_running true
 ```
 
-If your team gave you the address of a shared MLflow server, put it in a file named
-`.env` in the project folder (`MLFLOW_TRACKING_URI=https://...`, plus
-`MLFLOW_TRACKING_USERNAME` and `MLFLOW_TRACKING_PASSWORD`); runs then go there
-instead. Add `--mlflow.enabled false` to run without MLflow.
+If your team gave you the address of a shared MLflow server, add
+`--mlflow.tracking_uri https://...` to the command (and put `MLFLOW_TRACKING_USERNAME`
+and `MLFLOW_TRACKING_PASSWORD` in a file named `.env` in the project folder); runs then
+go there instead. Add `--mlflow.enabled false` to run without MLflow.
 
 ## Everything at once
 

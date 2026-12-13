@@ -16,6 +16,9 @@ class FakeLogger:
     def info(self, msg, *args):
         self._log("info", msg, *args)
 
+    def warning(self, msg, *args):
+        self._log("warning", msg, *args)
+
     def error(self, msg, *args):
         self._log("error", msg, *args)
 
@@ -37,7 +40,11 @@ def config_file(tmp_path):
                 },
                 "data": {"station": "AAA"},
                 "logging": {"level": "INFO", "name": "test", "progress": True},
-                "mlflow": {"enabled": True, "server": dict(cli.MLFLOW_SERVER_DEFAULTS)},
+                "mlflow": {
+                    "enabled": True,
+                    "tracking_uri": None,
+                    "server": dict(cli.MLFLOW_SERVER_DEFAULTS),
+                },
             }
         ),
         encoding="utf-8",
@@ -154,8 +161,9 @@ def test_run_optuna_and_train_pass_the_config(monkeypatch, config_file):
     assert seen == [("optuna", config), ("train", config)]
 
 
-def test_main_runs_steps_in_order_with_overrides(monkeypatch, config_file, fake_logger, mlflow_env):
-    mlflow_env.setenv("MLFLOW_TRACKING_URI", "http://remote:5000")  # no local server
+def test_main_runs_steps_in_order_with_overrides(
+    monkeypatch, config_file, fake_logger, fake_server
+):
     calls = []
     monkeypatch.setitem(cli.RUNNERS, "prepare", lambda c, log: calls.append(("prepare", c)))
     monkeypatch.setitem(cli.RUNNERS, "optuna", lambda c, log: calls.append(("optuna", c)))
@@ -240,7 +248,7 @@ class FakeProcess:
 @pytest.fixture
 def mlflow_env(monkeypatch):
     """No .env file and no MLFLOW_TRACKING_URI from the developer's machine."""
-    monkeypatch.setattr(cli, "load_dotenv", lambda: None)
+    monkeypatch.setattr(cli, "find_dotenv", lambda usecwd: "")
     monkeypatch.delenv("MLFLOW_TRACKING_URI", raising=False)
     return monkeypatch
 
@@ -275,12 +283,32 @@ def test_mlflow_server_not_needed_without_mlflow_steps_or_when_disabled(config_f
     assert fake_server["started"] == []
 
 
-def test_mlflow_tracking_uri_selects_a_remote_server(config_file, fake_server, mlflow_env):
-    mlflow_env.setenv("MLFLOW_TRACKING_URI", "https://mlflow.example.org")
-    with tracking(config_file, ["optuna"]):
+def test_config_tracking_uri_selects_a_remote_server(config_file, fake_server):
+    with tracking(config_file, ["optuna"], "--mlflow.tracking_uri", "https://mlflow.example.org"):
         assert cli.os.environ["MLFLOW_TRACKING_URI"] == "https://mlflow.example.org"
-    assert cli.os.environ["MLFLOW_TRACKING_URI"] == "https://mlflow.example.org"
+    assert "MLFLOW_TRACKING_URI" not in cli.os.environ
     assert fake_server["started"] == []
+
+
+def test_tracking_uri_from_the_environment_is_ignored_and_restored(
+    config_file, fake_server, mlflow_env
+):
+    mlflow_env.setenv("MLFLOW_TRACKING_URI", "https://old-server.example.org:8000/")
+    with tracking(config_file, ["train"]):
+        assert cli.os.environ["MLFLOW_TRACKING_URI"] == "http://127.0.0.1:5000"
+    assert len(fake_server["started"]) == 1
+    assert cli.os.environ["MLFLOW_TRACKING_URI"] == "https://old-server.example.org:8000/"
+
+
+def test_tracking_uri_in_dotenv_is_reported(config_file, fake_server, mlflow_env, tmp_path):
+    dotenv = tmp_path / ".env"
+    dotenv.write_text("MLFLOW_TRACKING_URI=https://old.example.org\n", encoding="utf-8")
+    mlflow_env.setattr(cli, "find_dotenv", lambda usecwd: str(dotenv))
+    logger = FakeLogger()
+    config = ConfigHandler(str(config_file), argv=[])
+    with cli.mlflow_tracking(config, ["train"], logger):
+        pass
+    assert any(level == "warning" and ".env" in msg for level, msg in logger.records)
 
 
 def test_running_local_server_is_reused_and_left_running(config_file, fake_server):

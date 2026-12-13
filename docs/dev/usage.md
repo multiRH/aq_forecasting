@@ -22,20 +22,26 @@ steps finished, 1 that a step failed (see the log in `artifacts/`).
 ### MLflow tracking server
 
 `optuna` and `train` log through `MLflowHandler`, which reads `MLFLOW_TRACKING_URI`.
-`main.py` wraps the steps in `mlflow_tracking()`:
+`main.py` wraps the steps in `mlflow_tracking()`, which sets that variable for the run
+and restores the earlier value afterwards. A value already in the environment is
+ignored, so a leftover variable cannot send runs to an old server:
 
 1. `mlflow.enabled` false, or no MLflow step: nothing happens.
-2. `MLFLOW_TRACKING_URI` set (environment or `.env`): that server is used, e.g. the
-   cloud server of `environment_infra`, with `MLFLOW_TRACKING_USERNAME`/`PASSWORD`.
+2. `mlflow.tracking_uri` set (`--mlflow.tracking_uri URL`): that server is used, e.g. the
+   cloud server of `environment_infra`, with `MLFLOW_TRACKING_USERNAME`/`PASSWORD` from
+   the environment.
 3. Otherwise a server already answering `GET /health` at
    `http://{mlflow.server.host}:{port}` (default `127.0.0.1:5000`) is reused.
 4. Otherwise `python -m mlflow server --workers 1 --backend-store-uri
    sqlite:///mlruns/mlflow.db --artifacts-destination mlartifacts --serve-artifacts`
    is started in the background (output in `mlruns/server.log`), polled until healthy
-   (`start_timeout`, about 50 s on Windows), and `MLFLOW_TRACKING_URI` is set for the
-   run. At the end the process tree is stopped (`taskkill /T` on Windows, the process
+   (`start_timeout`, about 50 s on Windows). At the end the process tree is stopped (`taskkill /T` on Windows, the process
    group elsewhere) unless `mlflow.server.keep_running` is true. A server that does
    not start makes `main.py` exit with code 1 before the first step.
+
+`MLflowHandler` reloads `.env` with `override=True` (known issue M11), so an
+`MLFLOW_TRACKING_URI` line in `.env` would still win; `main.py` logs a warning when it
+finds one.
 
 Paths are relative to the working directory, like Optuna's and the plots'. Because the
 server proxies artifacts (`--serve-artifacts`), clients upload over HTTP, so the same
