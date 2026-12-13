@@ -51,5 +51,25 @@ flowchart LR
 `127.0.0.1:5000` that it reuses or starts, or the one in `mlflow.tracking_uri` (e.g. the
 cloud server) (metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`); see
 [usage](usage.md#mlflow-tracking-server).
+
+**Model registry** (`aq_forecasting.registry`). `train` registers each trained model as
+a new version of **one registered model per station**, `mlflow.registry.model_name`
+(default `aq-co2-{station}`), and gives it the alias `mlflow.registry.alias` (default
+`challenger`). A version is self-contained: an MLflow *pyfunc* (`CO2Forecaster`) that
+holds the network (weights and how to rebuild it), the scaler fitted on the training
+split and the feature settings, plus the package code (`code_paths`) and pinned
+requirements. A consumer only calls
+
+```python
+model = mlflow.pyfunc.load_model("models:/aq-co2-UTEC@champion")
+model.predict(window)   # last input_sequence_length rows of TEM, HUM, VOC → h1…h12 in ppm
+```
+
+Lineage tags on each version: `model_key` (the legacy name with the hyperparameters,
+used by `training.force_retrain: false` to reuse a version), `station`, `model_type`,
+`git_commit`, `package_version`, `data_path`, `data_start`, `data_end`, `data_rows`,
+`train_end_timestamp`, `val_end_timestamp`. MLflow stages ("Production") are no longer
+used: promotion moves the alias `champion` to the version that is served (not automated
+yet), so the platform loads `@champion` and needs no redeploy.
 - Known violations of these rules in the moved code (H2, H3, M5) are listed in
   [design](design.md#known-issues-and-improvements).

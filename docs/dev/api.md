@@ -33,6 +33,12 @@ docstrings (some are incomplete); see [design](design.md) for their origin.
 
 ::: aq_forecasting.training.train
 
+## Model registry
+
+::: aq_forecasting.registry.forecaster
+
+::: aq_forecasting.registry.versions
+
 ## Utilities
 
 ::: aq_forecasting.utils.config

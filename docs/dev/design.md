@@ -170,7 +170,7 @@ tests (`xfail`) and future PRs.
 | M7 | medium | Timestamp fallback parser never runs (`errors='coerce'`) | Rows silently dropped |
 | M8 | medium | EDA/report code reads `df['Timestamp']`, `'Temp.'`, `'Hum.'` | `KeyError`; variables missing |
 | M9 | medium | `fillna(method=...)` in `station_processing` | `TypeError` on pandas 3 |
-| M10 | medium | Registry name ignores most hyperparameters; deprecated stages | Stale model reused |
+| M10 | medium | Registry name ignores most hyperparameters; deprecated stages | Stale model reused. *Partly fixed (PR #9): one registered model per station with aliases, no stages; the reuse key (tag `model_key`) still ignores most hyperparameters* |
 | M11 | medium | `load_dotenv(override=True)` | Overrides MLflow URI set by Colab |
 | M12 | medium | Logger per module at import, deletes other logs, duplicated console lines | Lost logs, side effects |
 | M13 | medium | `warnings.filterwarnings('ignore')` at import | Deprecations hidden process-wide |

@@ -13,6 +13,14 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- Model registry for the platform (`aq_forecasting.registry`): `train` registers a
+  self-contained MLflow pyfunc (network, fitted scaler, feature settings, package code,
+  pinned requirements) as a new version of **one model per station**,
+  `mlflow.registry.model_name` (`aq-co2-{station}`), with the alias `challenger` and
+  lineage tags (git commit, package version, data window, split dates, hyperparameter
+  key). `predict` takes the last window of measurements and returns the forecast in ppm.
+- `visualization.show_plots` (default false): `main.py` draws plots off-screen, so the
+  `train` step no longer opens a window per plot and waits for it to be closed.
 - GitHub Pages enabled for the user guide (source: GitHub Actions, deployed from `main`).
 - Progress bars in `main.py`: steps, stations (`consolidate`, `prepare`) and Optuna trials;
   log lines routed through tqdm; `logging.progress` turns them off.
@@ -56,6 +64,11 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `reuse lint` pre-commit hook (part of the CI `lint` job).
 
 ### Changed
+- `train` no longer registers every model as "Production" under a name per
+  hyperparameter set; MLflow stages are deprecated. Promotion moves the alias `champion`
+  (known issue M10 partly fixed). The reuse check (`training.force_retrain: false`)
+  looks up the tag `model_key` in the station's model.
+- Tests: plots are drawn off-screen (`MPLBACKEND=Agg`) and MLflow telemetry is off.
 - CHANGELOG: the Development metrics table has a merge date column.
 - Documentation: one site on GitHub Pages in the Read the Docs layout, with a user guide
   and a developer section (API reference included); a short user guide in the README.

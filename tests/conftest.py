@@ -1,6 +1,15 @@
+import os
+
 import numpy as np
 import pandas as pd
 import pytest
+
+# Tests run without network access: no MLflow usage telemetry, no agent hints.
+os.environ["MLFLOW_DISABLE_TELEMETRY"] = "true"
+os.environ["DO_NOT_TRACK"] = "true"
+os.environ["MLFLOW_DISABLE_AGENT_HINT"] = "1"
+# Plots render off-screen: plt.show() in the moved training code must not open windows.
+os.environ["MPLBACKEND"] = "Agg"
 
 
 @pytest.fixture

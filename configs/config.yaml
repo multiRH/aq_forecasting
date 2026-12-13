@@ -58,6 +58,7 @@ device:
 
 visualization:
   save_plots: true
+  show_plots: false   # true: open a window per plot (the run waits until it is closed)
   plot_dir: 'plots'
   horizons: [1, 3, 9, 12]
 
@@ -75,6 +76,11 @@ mlflow:
     log_file: "mlruns/server.log"
     start_timeout: 120                               # seconds
     keep_running: false   # true: leave the server (and its UI) running after the pipeline
+  registry:
+    # One registered model per station; each train run adds a version with lineage tags.
+    # The new version gets `alias`; promotion moves the alias "champion" to the served one.
+    model_name: "aq-co2-{station}"
+    alias: "challenger"
 
 optuna:
   enabled: true
