@@ -51,7 +51,7 @@ from aq_forecasting.utils.config import ConfigHandler
 from aq_forecasting.utils.logging import LoggerHandler
 
 DEFAULT_CONFIG = "configs/config.yaml"
-STEPS = ("consolidate", "prepare", "optuna", "train")
+STEPS = ("consolidate", "prepare", "optuna", "train", "promote")
 DEFAULT_STEPS = ["prepare", "optuna"]
 
 # Package modules each step needs. They are imported before the progress bars start so
@@ -61,6 +61,7 @@ STEP_MODULES = {
     "prepare": ["aq_forecasting.datautils.cleaning", "aq_forecasting.datautils.features"],
     "optuna": ["aq_forecasting.training.hyperparameter_optuna"],
     "train": ["aq_forecasting.training.train"],
+    "promote": ["aq_forecasting.registry.promotion"],
 }
 # Loggers that the steps' code creates with LoggerHandler(__name__) only when it runs.
 STEP_RUNTIME_LOGGERS = {
@@ -71,7 +72,7 @@ STEP_RUNTIME_LOGGERS = {
     "train": ["aq_forecasting.training.train", "aq_forecasting.utils.mlflow_handler"],
 }
 # Steps that log to MLflow, and the defaults of the local tracking server (mlflow.server.*).
-MLFLOW_STEPS = {"optuna", "train"}
+MLFLOW_STEPS = {"optuna", "train", "promote"}
 MLFLOW_SERVER_DEFAULTS = {
     "host": "127.0.0.1",
     "port": 5000,
@@ -316,6 +317,43 @@ def run_train(config: ConfigHandler, logger: LoggerHandler) -> None:
     train.main(config)
 
 
+def run_promote(config: ConfigHandler, logger: LoggerHandler) -> bool:
+    """Compare the challenger of ``data.station`` with its champion; move the alias if allowed.
+
+    Settings: the ``promotion`` section (:class:`PromotionRules`). Without
+    ``promotion.apply`` the evaluation is only logged and tagged on the candidate version.
+    Returns whether the alias ``champion`` was moved.
+    """
+    from aq_forecasting.registry.promotion import PromotionRules, evaluate_and_promote
+
+    station = config.get("data.station")
+    name = config.get("mlflow.registry.model_name", "aq-co2-{station}").format(station=station)
+    data_path = config.get("data.data_path").format(station=station)
+    rules = PromotionRules(**config.get_section("promotion"))
+    logger.info("Promotion check for %s on %s (apply=%s)", name, data_path, rules.apply)
+
+    decision = evaluate_and_promote(name, pd.read_parquet(data_path), rules, station)
+    horizons = range(1, len(decision.candidate_scores.mae_per_horizon) + 1)
+    logger.info(
+        "Evaluation %s .. %s, %d windows", decision.eval_start, decision.eval_end, decision.windows
+    )
+    rows = [("candidate v" + decision.candidate, decision.candidate_scores)]
+    if decision.champion_scores is not None:
+        rows.append(("champion v" + str(decision.champion), decision.champion_scores))
+    rows.append(("persistence", decision.persistence_scores))
+    logger.info("MAE ppm per horizon %s", " ".join(f"h{h:<5}" for h in horizons))
+    for label, result in rows:
+        values = " ".join(f"{value:<6.1f}" for value in result.mae_per_horizon)
+        logger.info("%-14s mean %6.1f | %s", label, result.mae, values)
+    verdict = "promote" if decision.promote else "keep the current champion"
+    logger.info("Decision: %s (%s)", verdict, "; ".join(decision.reasons))
+    if decision.applied:
+        logger.info("Alias champion moved to %s version %s", name, decision.candidate)
+    elif decision.promote:
+        logger.info("Not applied: rerun with --promotion.apply true to move the alias")
+    return decision.applied
+
+
 def mlflow_server_healthy(url: str, timeout: float = 2.0) -> bool:
     """Return whether an MLflow server answers ``GET {url}/health`` with status 200."""
     try:
@@ -458,6 +496,7 @@ RUNNERS: dict[str, Callable[[ConfigHandler, LoggerHandler], object]] = {
     "prepare": run_prepare,
     "optuna": run_optuna,
     "train": run_train,
+    "promote": run_promote,
 }
 
 

@@ -41,6 +41,8 @@ docstrings (some are incomplete); see [design](design.md) for their origin.
 
 ::: aq_forecasting.registry.versions
 
+::: aq_forecasting.registry.promotion
+
 ## Utilities
 
 ::: aq_forecasting.utils.config

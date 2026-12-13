@@ -51,18 +51,6 @@ def parts(spec, station_frame):
     return network, scaler
 
 
-@pytest.fixture(scope="module")
-def tracking(tmp_path_factory):
-    """One SQLite tracking store for this module (creating it takes seconds); artifacts go
-    to its folder, which is the working directory. Tests use distinct model names."""
-    folder = tmp_path_factory.mktemp("mlflow")
-    with pytest.MonkeyPatch.context() as patch:
-        patch.chdir(folder)
-        mlflow.set_tracking_uri(f"sqlite:///{(folder / 'mlflow.db').as_posix()}")
-        yield folder
-        mlflow.set_tracking_uri(None)
-
-
 def request_for(window, station="SYN"):
     """A ForecastRequest as a consumer sends it (plain dicts) from a frame of rows."""
     measurements = [m.model_dump() for m in measurements_from_frame(window)]

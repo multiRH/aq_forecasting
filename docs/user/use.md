@@ -64,9 +64,23 @@ minute) and stops it at the end. Everything stays in two folders:
 
 Each trained model is saved as a new **version** of the station's model, named
 `aq-co2-<station>` (e.g. `aq-co2-UTEC`), and marked `challenger`: a candidate. The
-model that is used for forecasts is marked `champion`; moving that mark is a deliberate
-step after comparing the two (in the MLflow web page: *Models* → the model → the
-version → *Aliases*).
+model that is used for forecasts is marked `champion`. Moving that mark is a deliberate
+step after comparing the two: see the next section.
+
+## 5. Choose the model used for forecasts
+
+```bash
+uv run python main.py --steps promote --station UTEC                         # compare only
+uv run python main.py --steps promote --station UTEC --promotion.apply true  # and switch
+```
+
+The tool lets the new model (`challenger`) and the current one (`champion`) forecast
+the same recent data that neither has learned from, and compares their errors in ppm
+for each step ahead, also with the simplest guess "CO2 stays as it is". It prints a
+table and a decision. The new model becomes `champion` only if it beats that simple
+guess and is clearly better than the current one (by 2 % by default), and only when
+you add `--promotion.apply true`. The comparison is also saved with the model (in the
+MLflow web page: *Models* → the model → the version → *Tags*).
 
 To browse them in your web browser, keep the server running after the run and open
 <http://127.0.0.1:5000>:
@@ -83,7 +97,7 @@ go there instead. Add `--mlflow.enabled false` to run without MLflow.
 ## Everything at once
 
 ```bash
-uv run python main.py --steps prepare optuna train --station UTEC
+uv run python main.py --steps prepare optuna train promote --station UTEC
 ```
 
 While it runs, progress bars show which step is running and how many stations or

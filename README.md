@@ -40,7 +40,7 @@ step with commands you can copy and paste. In short:
 4. **Run** ([what each step does](https://multirh.github.io/aq_forecasting/user/use/)):
 
    ```bash
-   uv run python main.py --steps prepare optuna train --station UTEC
+   uv run python main.py --steps prepare optuna train promote --station UTEC
    ```
 
    Progress bars show the steps; plots of forecast against measurement land in
