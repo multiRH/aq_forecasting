@@ -116,7 +116,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#6](https://github.com/multiRH/aq_forecasting/pull/6) `chore/readme-badges` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 9 requests, 5,563 output / 1,273,916 total tokens |
 | [#7](https://github.com/multiRH/aq_forecasting/pull/7) `docs/changelog-dates` | 2026-12-10 | 1 | Claude Code (claude-opus-5-5): 4 requests, 1,708 output / 653,589 total tokens |
 | [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` (Codespaces added, then removed; only the MLflow fix remains) | 2026-12-13 | 6 | Claude Code (claude-opus-5-5; claude-haiku-5-5 for a web-fetch subagent): 72 requests, 53,698 output / 10,434,824 total tokens |
-| [#9](https://github.com/multiRH/aq_forecasting/pull/9) `feat/model-registry` | 2026-12-13 | 3 | Claude Code (claude-opus-5-5): 72 requests, 62,160 output / 16,146,369 total tokens |
+| [#9](https://github.com/multiRH/aq_forecasting/pull/9) `feat/model-registry` | 2026-12-13 | 4 | Claude Code (claude-opus-5-5): 88 requests, 82,965 output / 20,755,834 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
