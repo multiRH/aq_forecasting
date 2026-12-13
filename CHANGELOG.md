@@ -13,11 +13,6 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
-- GitHub Codespaces dev container (`.devcontainer/`): Python 3.12, uv, all dependency
-  groups, hooks, forwarded ports for MLflow (5000) and the docs (8000); a real test subset
-  (UTEC, 2025-07-05 to 2025-08-10) is stored in no git repository but in the Codespaces
-  secret `AQ_TEST_DATA` (packed by `scripts/codespace_data.py`) and unpacked into `data/`
-  (git-ignored, persistent per Codespace). Guide `docs/dev/codespaces.md`, README badge.
 - GitHub Pages enabled for the user guide (source: GitHub Actions, deployed from `main`).
 - Progress bars in `main.py`: steps, stations (`consolidate`, `prepare`) and Optuna trials;
   log lines routed through tqdm; `logging.progress` turns them off.
@@ -102,7 +97,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#5](https://github.com/multiRH/aq_forecasting/pull/5) `feat/local-mlflow-server` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 18 requests, 18,086 output / 2,250,029 total tokens |
 | [#6](https://github.com/multiRH/aq_forecasting/pull/6) `chore/readme-badges` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 9 requests, 5,563 output / 1,273,916 total tokens |
 | [#7](https://github.com/multiRH/aq_forecasting/pull/7) `docs/changelog-dates` | 2026-12-10 | 1 | Claude Code (claude-opus-5-5): 4 requests, 1,708 output / 653,589 total tokens |
-| [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` | 2026-12-13 | 5 | Claude Code (claude-opus-5-5; claude-haiku-5-5 for a web-fetch subagent): 61 requests, 46,964 output / 9,097,948 total tokens |
+| [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` (Codespaces added, then removed; only the MLflow fix remains) | 2026-12-13 | 6 | Claude Code (claude-opus-5-5; claude-haiku-5-5 for a web-fetch subagent): 72 requests, 53,698 output / 10,434,824 total tokens |
 
 ## [0.1.0] - 2026-12-07
 

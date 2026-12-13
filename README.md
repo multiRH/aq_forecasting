@@ -11,7 +11,6 @@
 [![pre-commit](https://img.shields.io/badge/pre--commit-enabled-brightgreen?logo=pre-commit)](.pre-commit-config.yaml)
 [![Conventional Commits](https://img.shields.io/badge/Conventional%20Commits-1.0.0-fe5196?logo=conventionalcommits&logoColor=white)](https://conventionalcommits.org)
 [![Citation](https://img.shields.io/badge/cite-CITATION.cff-blue)](CITATION.cff)
-[![Open in GitHub Codespaces](https://github.com/codespaces/badge.svg)](https://codespaces.new/multiRH/aq_forecasting)
 
 Multi-step CO2 forecasting for indoor air-quality monitoring stations. From the
 readings of a station (CO2, temperature, humidity, VOC), an LSTM model per
@@ -59,7 +58,7 @@ One site on GitHub Pages, <https://multirh.github.io/aq_forecasting/>:
 
 - **User guide**: install and use the tool, glossary, citation, disclaimer.
 - **Developers**: architecture, design (with diagrams and the known issues), set-up,
-  usage, quality gates, the API reference and reviewing a PR in Codespaces.
+  usage, quality gates and the API reference.
 
 ## Layout
 
@@ -70,7 +69,6 @@ src/aq_forecasting/        package: datautils, modelzoo, training, evaluation, u
 notebooks/                 exploration notebooks (import from the package)
 tests/                     pytest suite
 docs/                      documentation site (GitHub Pages): user/ guide, dev/ pages
-.devcontainer/             GitHub Codespaces set-up (fetches the private test data)
 .claude/prompts/           every prompt given to Claude Code, versioned
 ```
 
@@ -86,11 +84,6 @@ uv run pytest                      # tests only
 See [CONTRIBUTING.md](CONTRIBUTING.md) for the workflow and the pull-request
 checklist, and [CHANGELOG.md](CHANGELOG.md) for changes and development metrics
 (including AI token usage per PR).
-
-**Review a pull request in GitHub Codespaces**: on the PR, *Code → Codespaces → Create
-codespace*. Everything is installed, and with the Codespaces secret `AQ_TEST_DATA` a small
-real test subset is in `data/` too; the data is in no git repository
-([guide](https://multirh.github.io/aq_forecasting/dev/codespaces/)).
 
 ## Citation
 
