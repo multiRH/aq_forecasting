@@ -51,5 +51,40 @@ flowchart LR
 `127.0.0.1:5000` that it reuses or starts, or the one in `mlflow.tracking_uri` (e.g. the
 cloud server) (metadata in `mlruns/mlflow.db`, artifacts in `mlartifacts/`); see
 [usage](usage.md#mlflow-tracking-server).
+
+**Model registry** (`aq_forecasting.registry`). `train` registers each trained model as
+a new version of **one registered model per station**, `mlflow.registry.model_name`
+(default `aq-co2-{station}`), and gives it the alias `mlflow.registry.alias` (default
+`challenger`). A version is self-contained: an MLflow *pyfunc* (`CO2Forecaster`) that
+holds the network (weights and how to rebuild it), the scaler fitted on the training
+split and the settings (`ForecasterSpec`, also stored as model metadata
+`forecaster_spec`), plus the package code (`code_paths`) and pinned requirements.
+
+**Data and model contract** (`aq_forecasting.registry.schemas`, pydantic). These models
+are shared with the platform (infrastructure repository), which keeps their JSON Schema
+(`scripts/export_schemas.py`) and maps its MQTT payload and database columns to them:
+
+| Model | What it is |
+| --- | --- |
+| `Measurement` | One reading of a station: `timestamp`, `TEM` (°C), `HUM` (%, 0–100), `VOC` (index), `CO2` (ppm), `ICA`; missing values are `None` |
+| `ForecastRequest` | `station` and the last `input_sequence_length` measurements, oldest first, `freq` apart without gaps |
+| `ForecastResponse` | `station`, `horizons` 1…N, `timestamps`, `co2_ppm` |
+| `ForecasterSpec` | Network type and arguments, features, target, window lengths, `freq` |
+
+`predict` is typed with them, so MLflow builds the signature from the pydantic models
+and validates each request before the model runs:
+
+```python
+model = mlflow.pyfunc.load_model("models:/aq-co2-UTEC@champion")
+[response] = model.predict([{"station": "UTEC", "measurements": last_36_readings}])
+response.co2_ppm        # 12 values in ppm; response.timestamps: when
+```
+
+Lineage tags on each version: `model_key` (the legacy name with the hyperparameters,
+used by `training.force_retrain: false` to reuse a version), `station`, `model_type`,
+`git_commit`, `package_version`, `data_path`, `data_start`, `data_end`, `data_rows`,
+`train_end_timestamp`, `val_end_timestamp`. MLflow stages ("Production") are no longer
+used: promotion moves the alias `champion` to the version that is served (not automated
+yet), so the platform loads `@champion` and needs no redeploy.
 - Known violations of these rules in the moved code (H2, H3, M5) are listed in
   [design](design.md#known-issues-and-improvements).

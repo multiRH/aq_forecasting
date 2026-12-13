@@ -126,6 +126,19 @@ def progress_enabled(config: ConfigHandler) -> bool:
     return bool(config.get("logging.progress", True))
 
 
+def configure_plots(config: ConfigHandler) -> None:
+    """Draw plots off-screen unless ``visualization.show_plots`` is true.
+
+    The moved training code calls ``plt.show()`` after each plot; with an interactive
+    backend that opens a window and waits until it is closed. Plots are still saved
+    (``visualization.save_plots``) and logged to MLflow.
+    """
+    if not config.get("visualization.show_plots", False):
+        import matplotlib
+
+        matplotlib.use("Agg")
+
+
 def progress(
     items: Iterable, desc: str, unit: str, enabled: bool = True, position: int = 0
 ) -> tqdm:
@@ -456,6 +469,7 @@ def main(argv: list[str] | None = None) -> int:
     steps = resolve_steps(args.steps, config)
     logger.info("Config %s, steps %s", args.config, steps)
     show = progress_enabled(config)
+    configure_plots(config)
     prepare_step_loggers(steps, log_level(config))
     try:
         with mlflow_tracking(config, steps, logger), progress_logging(show):

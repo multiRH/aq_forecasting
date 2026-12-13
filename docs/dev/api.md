@@ -33,6 +33,14 @@ docstrings (some are incomplete); see [design](design.md) for their origin.
 
 ::: aq_forecasting.training.train
 
+## Model registry
+
+::: aq_forecasting.registry.schemas
+
+::: aq_forecasting.registry.forecaster
+
+::: aq_forecasting.registry.versions
+
 ## Utilities
 
 ::: aq_forecasting.utils.config
@@ -54,6 +62,8 @@ docstrings (some are incomplete); see [design](design.md) for their origin.
 ## Development scripts
 
 ::: scripts.token_usage
+
+::: scripts.export_schemas
 
 ::: scripts.check_commit_msg
 

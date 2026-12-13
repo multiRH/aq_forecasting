@@ -13,6 +13,19 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- Model registry for the platform (`aq_forecasting.registry`): `train` registers a
+  self-contained MLflow pyfunc (network, fitted scaler, feature settings, package code,
+  pinned requirements) as a new version of **one model per station**,
+  `mlflow.registry.model_name` (`aq-co2-{station}`), with the alias `challenger` and
+  lineage tags (git commit, package version, data window, split dates, hyperparameter
+  key). `predict` takes the last window of measurements and returns the forecast in ppm.
+- Pydantic data and model contract (`aq_forecasting.registry.schemas`): `Measurement`
+  (a station reading with units and ranges), `ForecastRequest` / `ForecastResponse` (the
+  typed input and output of the registered model; MLflow builds the signature from them
+  and validates requests), `ForecasterSpec` (stored with each model and as model
+  metadata). `scripts/export_schemas.py` writes their JSON Schema for the platform.
+- `visualization.show_plots` (default false): `main.py` draws plots off-screen, so the
+  `train` step no longer opens a window per plot and waits for it to be closed.
 - GitHub Pages enabled for the user guide (source: GitHub Actions, deployed from `main`).
 - Progress bars in `main.py`: steps, stations (`consolidate`, `prepare`) and Optuna trials;
   log lines routed through tqdm; `logging.progress` turns them off.
@@ -56,6 +69,11 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `reuse lint` pre-commit hook (part of the CI `lint` job).
 
 ### Changed
+- `train` no longer registers every model as "Production" under a name per
+  hyperparameter set; MLflow stages are deprecated. Promotion moves the alias `champion`
+  (known issue M10 partly fixed). The reuse check (`training.force_retrain: false`)
+  looks up the tag `model_key` in the station's model.
+- Tests: plots are drawn off-screen (`MPLBACKEND=Agg`) and MLflow telemetry is off.
 - CHANGELOG: the Development metrics table has a merge date column.
 - Documentation: one site on GitHub Pages in the Read the Docs layout, with a user guide
   and a developer section (API reference included); a short user guide in the README.
@@ -98,6 +116,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#6](https://github.com/multiRH/aq_forecasting/pull/6) `chore/readme-badges` | 2026-12-10 | 2 | Claude Code (claude-opus-5-5): 9 requests, 5,563 output / 1,273,916 total tokens |
 | [#7](https://github.com/multiRH/aq_forecasting/pull/7) `docs/changelog-dates` | 2026-12-10 | 1 | Claude Code (claude-opus-5-5): 4 requests, 1,708 output / 653,589 total tokens |
 | [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` (Codespaces added, then removed; only the MLflow fix remains) | 2026-12-13 | 6 | Claude Code (claude-opus-5-5; claude-haiku-5-5 for a web-fetch subagent): 72 requests, 53,698 output / 10,434,824 total tokens |
+| [#9](https://github.com/multiRH/aq_forecasting/pull/9) `feat/model-registry` | 2026-12-13 | 4 | Claude Code (claude-opus-5-5): 88 requests, 82,965 output / 20,755,834 total tokens |
 
 ## [0.1.0] - 2026-12-07
 

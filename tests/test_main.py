@@ -40,6 +40,7 @@ def config_file(tmp_path):
                 },
                 "data": {"station": "AAA"},
                 "logging": {"level": "INFO", "name": "test", "progress": True},
+                "visualization": {"show_plots": False},
                 "mlflow": {
                     "enabled": True,
                     "tracking_uri": None,
@@ -67,6 +68,17 @@ def test_parse_args_splits_pipeline_options_from_config_overrides():
     assert args.steps == ["prepare", "optuna"]
     assert args.config == cli.DEFAULT_CONFIG
     assert rest == ["--station", "PGB"]
+
+
+@pytest.mark.parametrize(("show", "backends"), [(False, ["Agg"]), (True, [])])
+def test_configure_plots_draws_off_screen_unless_asked(config_file, monkeypatch, show, backends):
+    import matplotlib
+
+    chosen = []
+    monkeypatch.setattr(matplotlib, "use", chosen.append)
+    config = ConfigHandler(str(config_file), argv=["--visualization.show_plots", str(show)])
+    cli.configure_plots(config)
+    assert chosen == backends
 
 
 def test_parse_args_rejects_unknown_step():

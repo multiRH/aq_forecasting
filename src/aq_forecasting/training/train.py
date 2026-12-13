@@ -29,6 +29,9 @@ from aq_forecasting.utils.visualization import (
     plot_forecast_vs_ground_truth, plot_single_horizon_forecast
 )
 from aq_forecasting.utils.mlflow_handler import MLflowHandler, generate_custom_run_name
+from aq_forecasting.registry.schemas import ForecasterSpec
+from aq_forecasting.registry.versions import find_version, git_commit, load_network, register_forecaster
+import aq_forecasting
 
 def main(config=None):
     # Initialize logger first (this creates the consolidated log file)
@@ -228,6 +231,11 @@ def main(config=None):
         logger.info(f"Model name with hyperparameters: {model_name}")
         model_version = None
 
+        # One registered model per station; model_name (the hyperparameters) is a version tag
+        registry_name = config.get('mlflow.registry.model_name', 'aq-co2-{station}').format(
+            station=config.get('data.station'))
+        logger.info(f"Registered model: {registry_name}")
+
         if mlflow_enabled:
             logger.info(f"Checking MLflow model registry for: {model_name}")
 
@@ -240,13 +248,13 @@ def main(config=None):
             else:
                 try:
                     # Try to get and load existing model
-                    model_version = mlflow_handler.get_latest_model_version(model_name)
+                    model_version = find_version(registry_name, model_name)
 
                     if model_version:
-                        logger.info(f"Found model {model_name} version {model_version}")
-                        model_uri = f"models:/{model_name}/{model_version}"
+                        logger.info(f"Found model {registry_name} version {model_version} ({model_name})")
+                        model_uri = f"models:/{registry_name}/{model_version}"
 
-                        loaded_model = mlflow_handler.load_model(model_uri)
+                        loaded_model = load_network(model_uri)
                         if loaded_model:
                             model = loaded_model.to(device)
                             logger.info("Model loaded from registry, skipping training")
@@ -405,13 +413,47 @@ def main(config=None):
             - Output Sequence Length: {preprocessing_config['output_sequence_length']}
             """
 
-            # Register with description
-            registered_version = mlflow_handler.register_model(
-                model,
-                model_name,
-                "Production",
-                description=model_description.strip()
-            )
+            # Register the self-contained forecaster (network + scaler + settings) as a new
+            # version of the station's model and give it the alias for candidates
+            registered_version = None
+            if mlflow_handler.enabled and mlflow_handler.active_run:
+                spec = ForecasterSpec(
+                    model_type=model_type,
+                    model_kwargs=model_kwargs,
+                    features=list(features),
+                    target=target,
+                    input_sequence_length=preprocessing_config['input_sequence_length'],
+                    output_sequence_length=preprocessing_config['output_sequence_length'],
+                    freq=config.get('prepare.freq'),
+                )
+                lineage = {
+                    "model_key": model_name,
+                    "station": station,
+                    "model_type": model_type,
+                    "git_commit": git_commit(os.path.dirname(aq_forecasting.__file__)),
+                    "package_version": aq_forecasting.__version__,
+                    "data_path": data_path,
+                    "data_start": str(data.index.min()),
+                    "data_end": str(data.index.max()),
+                    "data_rows": str(len(data)),
+                    "train_end_timestamp": str(preprocessing_config['train_end_timestamp']),
+                    "val_end_timestamp": str(preprocessing_config['val_end_timestamp']),
+                }
+                try:
+                    registered_version = register_forecaster(
+                        registry_name,
+                        spec,
+                        model.cpu(),
+                        prepared_data['scaler'],
+                        alias=config.get('mlflow.registry.alias', 'challenger'),
+                        tags=lineage,
+                        description=model_description.strip(),
+                    )
+                    logger.info(f"Model registered: {registry_name} version {registered_version}")
+                except Exception as e:
+                    logger.error(f"Failed to register model: {str(e)}")
+                finally:
+                    model.to(device)
 
             # Log final model version
             mlflow_handler.log_tags({

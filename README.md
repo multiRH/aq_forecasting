@@ -65,7 +65,7 @@ One site on GitHub Pages, <https://multirh.github.io/aq_forecasting/>:
 ```text
 configs/config.yaml        pipeline settings
 main.py                    pipeline CLI (application; imports the package)
-src/aq_forecasting/        package: datautils, modelzoo, training, evaluation, utils
+src/aq_forecasting/        package: datautils, modelzoo, training, evaluation, registry, utils
 notebooks/                 exploration notebooks (import from the package)
 tests/                     pytest suite
 docs/                      documentation site (GitHub Pages): user/ guide, dev/ pages

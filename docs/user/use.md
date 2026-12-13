@@ -62,6 +62,12 @@ minute) and stops it at the end. Everything stays in two folders:
 - `mlruns/`: the list of runs and models (`mlflow.db`) and the server log;
 - `mlartifacts/`: the model files and plots.
 
+Each trained model is saved as a new **version** of the station's model, named
+`aq-co2-<station>` (e.g. `aq-co2-UTEC`), and marked `challenger`: a candidate. The
+model that is used for forecasts is marked `champion`; moving that mark is a deliberate
+step after comparing the two (in the MLflow web page: *Models* → the model → the
+version → *Aliases*).
+
 To browse them in your web browser, keep the server running after the run and open
 <http://127.0.0.1:5000>:
 
