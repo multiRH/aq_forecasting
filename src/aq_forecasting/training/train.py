@@ -30,7 +30,7 @@ from aq_forecasting.utils.visualization import (
 )
 from aq_forecasting.utils.mlflow_handler import MLflowHandler, generate_custom_run_name
 from aq_forecasting.registry.forecaster import ForecasterSpec
-from aq_forecasting.registry.versions import find_version, load_network, register_forecaster
+from aq_forecasting.registry.versions import find_version, git_commit, load_network, register_forecaster
 import aq_forecasting
 
 def main(config=None):
@@ -429,7 +429,7 @@ def main(config=None):
                     "model_key": model_name,
                     "station": station,
                     "model_type": model_type,
-                    "git_commit": current_commit,
+                    "git_commit": git_commit(os.path.dirname(aq_forecasting.__file__)),
                     "package_version": aq_forecasting.__version__,
                     "data_path": data_path,
                     "data_start": str(data.index.min()),

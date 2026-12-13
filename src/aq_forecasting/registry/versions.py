@@ -28,8 +28,12 @@ MODEL_ARTIFACT = "forecaster"
 SERVING_PACKAGES = ("torch", "numpy", "pandas", "scikit-learn", "mlflow")
 
 
-def git_commit(cwd: Path | None = None) -> str:
-    """Return the current git commit, or ``"unknown"`` outside a repository."""
+def git_commit(cwd: Path | str | None = None) -> str:
+    """Return the git commit checked out in ``cwd``, or ``"unknown"`` outside a repository.
+
+    Pass the package folder rather than the working directory: runs usually start from
+    another folder (a scratch directory, a container's working directory).
+    """
     try:
         return subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=cwd, text=True, stderr=subprocess.DEVNULL

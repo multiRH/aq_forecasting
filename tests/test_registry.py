@@ -3,6 +3,8 @@
 MLflow runs against a SQLite file in ``tmp_path`` (no server, no network).
 """
 
+from pathlib import Path
+
 import mlflow
 import mlflow.pyfunc
 import numpy as np
@@ -104,6 +106,12 @@ def test_pip_requirements_are_pinned_without_local_tags():
     assert torch_pin.startswith("torch==") and "+" not in torch_pin
 
 
+def test_git_commit_reads_the_package_repository_not_the_working_directory(tmp_path):
+    package = Path(versions.__file__).parent
+    assert len(versions.git_commit(package)) == 40
+    assert versions.git_commit(tmp_path) == "unknown"
+
+
 def test_register_sets_alias_tags_and_moves_the_alias(tracking, spec, parts):
     network, scaler = parts
     with mlflow.start_run():
@@ -175,6 +183,7 @@ def test_train_registers_a_challenger_with_lineage(tracking, station_frame):
     assert version.tags["model_key"].startswith("SYN_BaseLSTM_e1_")
     assert version.tags["train_end_timestamp"] == "2025-07-04 00:00:00"
     assert version.tags["data_start"].startswith("2025-07-01")
+    assert len(version.tags["git_commit"]) == 40  # read from the package, not the cwd
     model = mlflow.pyfunc.load_model("models:/aq-co2-SYN@challenger")
     forecast = model.predict(station_frame.iloc[-8:])
     assert forecast.shape == (1, 4)
