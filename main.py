@@ -43,7 +43,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 import pandas as pd
-from dotenv import dotenv_values, find_dotenv
+from dotenv import dotenv_values, find_dotenv, load_dotenv
 from tqdm import tqdm
 from tqdm.contrib.logging import logging_redirect_tqdm
 
@@ -51,7 +51,7 @@ from aq_forecasting.utils.config import ConfigHandler
 from aq_forecasting.utils.logging import LoggerHandler
 
 DEFAULT_CONFIG = "configs/config.yaml"
-STEPS = ("consolidate", "prepare", "optuna", "train")
+STEPS = ("consolidate", "prepare", "optuna", "train", "promote", "publish")
 DEFAULT_STEPS = ["prepare", "optuna"]
 
 # Package modules each step needs. They are imported before the progress bars start so
@@ -61,6 +61,8 @@ STEP_MODULES = {
     "prepare": ["aq_forecasting.datautils.cleaning", "aq_forecasting.datautils.features"],
     "optuna": ["aq_forecasting.training.hyperparameter_optuna"],
     "train": ["aq_forecasting.training.train"],
+    "promote": ["aq_forecasting.registry.promotion"],
+    "publish": ["aq_forecasting.registry.publish"],
 }
 # Loggers that the steps' code creates with LoggerHandler(__name__) only when it runs.
 STEP_RUNTIME_LOGGERS = {
@@ -71,7 +73,7 @@ STEP_RUNTIME_LOGGERS = {
     "train": ["aq_forecasting.training.train", "aq_forecasting.utils.mlflow_handler"],
 }
 # Steps that log to MLflow, and the defaults of the local tracking server (mlflow.server.*).
-MLFLOW_STEPS = {"optuna", "train"}
+MLFLOW_STEPS = {"optuna", "train", "promote", "publish"}
 MLFLOW_SERVER_DEFAULTS = {
     "host": "127.0.0.1",
     "port": 5000,
@@ -316,6 +318,80 @@ def run_train(config: ConfigHandler, logger: LoggerHandler) -> None:
     train.main(config)
 
 
+def run_promote(config: ConfigHandler, logger: LoggerHandler) -> bool:
+    """Compare the challenger of ``data.station`` with its champion; move the alias if allowed.
+
+    Settings: the ``promotion`` section (:class:`PromotionRules`). Without
+    ``promotion.apply`` the evaluation is only logged and tagged on the candidate version.
+    Returns whether the alias ``champion`` was moved.
+    """
+    from aq_forecasting.registry.promotion import PromotionRules, evaluate_and_promote
+
+    station = config.get("data.station")
+    name = config.get("mlflow.registry.model_name", "aq-co2-{station}").format(station=station)
+    data_path = config.get("data.data_path").format(station=station)
+    rules = PromotionRules(**config.get_section("promotion"))
+    logger.info("Promotion check for %s on %s (apply=%s)", name, data_path, rules.apply)
+
+    decision = evaluate_and_promote(name, pd.read_parquet(data_path), rules, station)
+    horizons = range(1, len(decision.candidate_scores.mae_per_horizon) + 1)
+    logger.info(
+        "Evaluation %s .. %s, %d windows", decision.eval_start, decision.eval_end, decision.windows
+    )
+    rows = [("candidate v" + decision.candidate, decision.candidate_scores)]
+    if decision.champion_scores is not None:
+        rows.append(("champion v" + str(decision.champion), decision.champion_scores))
+    rows.append(("persistence", decision.persistence_scores))
+    logger.info("MAE ppm per horizon %s", " ".join(f"h{h:<5}" for h in horizons))
+    for label, result in rows:
+        values = " ".join(f"{value:<6.1f}" for value in result.mae_per_horizon)
+        logger.info("%-14s mean %6.1f | %s", label, result.mae, values)
+    verdict = "promote" if decision.promote else "keep the current champion"
+    logger.info("Decision: %s (%s)", verdict, "; ".join(decision.reasons))
+    if decision.applied:
+        logger.info("Alias champion moved to %s version %s", name, decision.candidate)
+    elif decision.promote:
+        logger.info("Not applied: rerun with --promotion.apply true to move the alias")
+    return decision.applied
+
+
+def run_publish(config: ConfigHandler, logger: LoggerHandler) -> str:
+    """Copy one version of ``data.station``'s model to the platform's MLflow server.
+
+    The source is the tracking server of this run (the local one unless
+    ``mlflow.tracking_uri`` is set); the target is ``publish.target_uri``. Credentials
+    for the target come from ``MLFLOW_TRACKING_USERNAME`` / ``MLFLOW_TRACKING_PASSWORD``
+    (environment or ``.env``). Returns the version number on the target.
+    """
+    import mlflow
+
+    from aq_forecasting.registry.publish import PublishSettings, publish_version
+
+    settings = PublishSettings(**config.get_section("publish"))
+    if not settings.target_uri:
+        raise ValueError(
+            "Set publish.target_uri, e.g. --publish.target_uri https://mlflow.<domain>"
+        )
+    load_dotenv(find_dotenv(usecwd=True), override=False)  # credentials; keeps the local URI
+    station = config.get("data.station")
+    name = config.get("mlflow.registry.model_name", "aq-co2-{station}").format(station=station)
+    source = mlflow.get_tracking_uri()
+    which = f"version {settings.version}" if settings.version else "the challenger"
+    logger.info("Publishing %s of %s from %s to %s", which, name, source, settings.target_uri)
+    result = publish_version(name, source, settings.target_uri, settings)
+    logger.info(
+        "Published %s version %s as version %s on %s (alias %s); promote it there with "
+        "--steps promote --mlflow.tracking_uri %s",
+        name,
+        result.source_version,
+        result.target_version,
+        result.target_uri,
+        result.alias,
+        result.target_uri,
+    )
+    return result.target_version
+
+
 def mlflow_server_healthy(url: str, timeout: float = 2.0) -> bool:
     """Return whether an MLflow server answers ``GET {url}/health`` with status 200."""
     try:
@@ -458,6 +534,8 @@ RUNNERS: dict[str, Callable[[ConfigHandler, LoggerHandler], object]] = {
     "prepare": run_prepare,
     "optuna": run_optuna,
     "train": run_train,
+    "promote": run_promote,
+    "publish": run_publish,
 }
 
 

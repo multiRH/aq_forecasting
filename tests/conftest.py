@@ -27,3 +27,18 @@ def station_frame():
         },
         index=index,
     )
+
+
+@pytest.fixture(scope="module")
+def tracking(tmp_path_factory):
+    """One SQLite MLflow tracking store per test module (creating it takes seconds; no
+    server). Artifacts go to its folder, which is the working directory. Tests in a module
+    use distinct registered model names."""
+    import mlflow
+
+    folder = tmp_path_factory.mktemp("mlflow")
+    with pytest.MonkeyPatch.context() as patch:
+        patch.chdir(folder)
+        mlflow.set_tracking_uri(f"sqlite:///{(folder / 'mlflow.db').as_posix()}")
+        yield folder
+        mlflow.set_tracking_uri(None)

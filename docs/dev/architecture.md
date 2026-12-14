@@ -19,7 +19,7 @@ the known issues; this page is the short map.
 
 ```mermaid
 flowchart LR
-    CLI[python main.py] --> consolidate --> prepare --> optuna --> train
+    CLI[python main.py] --> consolidate --> prepare --> optuna --> train --> promote --> publish
     consolidate -. "{station}.csv" .-> prepare
     prepare -. "_processed_features.parquet" .-> optuna
     optuna -. "best params" .-> train
@@ -32,7 +32,9 @@ flowchart LR
 | `consolidate` | `consolidate_station_data` | `prepare.raw_dir` | `prepare.consolidated_dir/{station}.csv` |
 | `prepare` | `main.py::prepare_station` → `cleaning.*`, `features.generate_features` | `prepare.consolidated_dir` | `prepare.processed_dir/{station}_processed[_features].{csv,parquet}` |
 | `optuna` | `hyperparameter_optuna.main(config)` | `data.data_path` | `optuna.output_dir/{station}/`, study database |
-| `train` | `train.main(config)` | `data.data_path` | `visualization.plot_dir/`, MLflow run |
+| `train` | `train.main(config)` | `data.data_path` | `visualization.plot_dir/`, MLflow run, new version (alias `challenger`) |
+| `promote` | `main.py::run_promote` → `registry.promotion.evaluate_and_promote` | `data.data_path`, the registered versions | `promotion_*` tags; alias `champion` if `promotion.apply` |
+| `publish` | `main.py::run_publish` → `registry.publish.publish_version` | one version on this run's server | a new version on `publish.target_uri`, alias `publish.alias` |
 
 `prepare` runs for every station in `prepare.stations`; `optuna` and `train` run for
 `data.station` (`--station` on the command line).
@@ -84,7 +86,43 @@ Lineage tags on each version: `model_key` (the legacy name with the hyperparamet
 used by `training.force_retrain: false` to reuse a version), `station`, `model_type`,
 `git_commit`, `package_version`, `data_path`, `data_start`, `data_end`, `data_rows`,
 `train_end_timestamp`, `val_end_timestamp`. MLflow stages ("Production") are no longer
-used: promotion moves the alias `champion` to the version that is served (not automated
-yet), so the platform loads `@champion` and needs no redeploy.
+used: promotion moves the alias `champion` to the version that is served, so the
+platform loads `@champion` and needs no redeploy.
+
+**Promotion** (`promote` step, `aq_forecasting.registry.promotion`). The candidate
+(alias `challenger`, or `promotion.candidate`) and the champion forecast the same
+windows of held-out data: from the later `val_end_timestamp` tag of the two (an earlier
+`promotion.eval_start` is refused) to the end of `data.data_path`. Windows are gap-free
+at the models' `freq` (unlike the training sequences, H2), every `promotion.stride`-th
+origin, built as `ForecastRequest`s and run through the registered models, so the
+errors are in ppm (unlike the training metrics, H1). Rules (`PromotionRules`): beat the
+persistence baseline ("CO2 stays at its last value"), improve the champion's mean MAE by
+`min_improvement`, stay under `max_mae_ppm`. The result (`Decision`) is logged and
+written as `promotion_*` tags on the candidate; only with `promotion.apply: true` is the
+alias moved (tags `promoted_at`, `promoted_from`).
+
+**Two servers** (`publish` step, `aq_forecasting.registry.publish`). The local server
+(started by `main.py`, `mlruns/` + `mlartifacts/` relative to the working directory) keeps
+all experiments, about 26 MB per training run (plots, data copies, the model). The
+platform's server keeps only published versions: `publish_version` downloads one version
+(`publish.version`, or the local `challenger`), logs the folder to a run in the
+experiment `publish_<model>` on `publish.target_uri` through an explicit `MlflowClient`
+(the caller's tracking URI and active experiment stay untouched) and registers it there
+with the alias `publish.alias`. Lineage tags are copied, `promotion_*` tags are not (they
+describe a decision on the source server), and `source_tracking_uri`,
+`source_model_version`, `source_run_id`, `published_at` are added. Promotion then runs
+against the platform (`--mlflow.tracking_uri`), where the forecaster resolves `@champion`.
+
+```mermaid
+flowchart LR
+    subgraph local[Local MLflow]
+        runs[runs, plots, data copies] --- versions[aq-co2-UTEC v1..vN]
+    end
+    subgraph platform[Platform MLflow]
+        published[aq-co2-UTEC v1..vM] --> champion["@champion"]
+    end
+    versions -- "publish (~1 MB)" --> published
+    champion --> forecaster[platform forecaster]
+```
 - Known violations of these rules in the moved code (H2, H3, M5) are listed in
   [design](design.md#known-issues-and-improvements).
