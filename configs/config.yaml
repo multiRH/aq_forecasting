@@ -82,6 +82,25 @@ mlflow:
     model_name: "aq-co2-{station}"
     alias: "challenger"
 
+promotion:
+  # The promote step compares a candidate version of aq-co2-<station> with the champion on
+  # held-out data (after both models' val_end_timestamp), in ppm, against persistence.
+  candidate: null         # version number; null = the version with the alias challenger
+  eval_start: null        # null = the later val_end_timestamp of the two models
+  eval_end: null          # null = the end of data.data_path
+  stride: 4               # use every 4th forecast origin (hourly at 15 min)
+  min_improvement: 0.02   # mean MAE at least 2 % below the champion's
+  beat_persistence: true  # must beat "CO2 stays at its last value"
+  max_mae_ppm: null       # optional upper limit of the mean MAE
+  apply: false            # false: evaluate and tag only; true: move the alias champion
+
+publish:
+  # The publish step copies one model version (weights, scaler, spec, code; ~1 MB) from
+  # this run's MLflow server (the local one) to the platform's server, as challenger.
+  target_uri: null        # e.g. https://mlflow.example.org (credentials in .env)
+  version: null           # local version number; null = the version with alias challenger
+  alias: "challenger"     # alias of the published version on the target
+
 optuna:
   enabled: true
   n_trials: 2

@@ -62,11 +62,12 @@ minute) and stops it at the end. Everything stays in two folders:
 - `mlruns/`: the list of runs and models (`mlflow.db`) and the server log;
 - `mlartifacts/`: the model files and plots.
 
-Each trained model is saved as a new **version** of the station's model, named
-`aq-co2-<station>` (e.g. `aq-co2-UTEC`), and marked `challenger`: a candidate. The
-model that is used for forecasts is marked `champion`; moving that mark is a deliberate
-step after comparing the two (in the MLflow web page: *Models* → the model → the
-version → *Aliases*).
+Two things to keep in mind:
+
+- **Always run the tool from the project folder.** The two folders are created where
+  you start it; started from another folder, it keeps a second, separate history there.
+- **Include both folders in your computer's backup.** They hold the only copy of your
+  experiments (they are not saved in git, and not sent to the platform).
 
 To browse them in your web browser, keep the server running after the run and open
 <http://127.0.0.1:5000>:
@@ -80,10 +81,49 @@ If your team gave you the address of a shared MLflow server, add
 and `MLFLOW_TRACKING_PASSWORD` in a file named `.env` in the project folder); runs then
 go there instead. Add `--mlflow.enabled false` to run without MLflow.
 
+Each trained model is saved as a new **version** of the station's model, named
+`aq-co2-<station>` (e.g. `aq-co2-UTEC`), and marked `challenger`: a candidate. The
+model that is used for forecasts is marked `champion`. Moving that mark is a deliberate
+step after comparing the two: see the next section.
+
+## 5. Choose the model used for forecasts
+
+```bash
+uv run python main.py --steps promote --station UTEC                         # compare only
+uv run python main.py --steps promote --station UTEC --promotion.apply true  # and switch
+```
+
+The tool lets the new model (`challenger`) and the current one (`champion`) forecast
+the same recent data that neither has learned from, and compares their errors in ppm
+for each step ahead, also with the simplest guess "CO2 stays as it is". It prints a
+table and a decision. The new model becomes `champion` only if it beats that simple
+guess and is clearly better than the current one (by 2 % by default), and only when
+you add `--promotion.apply true`. The comparison is also saved with the model (in the
+MLflow web page: *Models* → the model → the version → *Tags*).
+
+## 6. Send the model to the platform
+
+Your experiments stay on your computer; the platform only receives the model you
+choose, about 1 MB: its trained weights, the scaler and its settings, with a note of
+where it came from (not the plots or the data). Ask your team for the platform's
+MLflow address and put the user name and password in `.env` (`MLFLOW_TRACKING_USERNAME`,
+`MLFLOW_TRACKING_PASSWORD`). Then:
+
+```bash
+# send the local challenger (add --publish.version 7 for another version)
+uv run python main.py --steps publish --station UTEC --publish.target_uri https://mlflow.example.org
+# choose it as the platform's champion
+uv run python main.py --steps promote --station UTEC --mlflow.tracking_uri https://mlflow.example.org --promotion.apply true
+```
+
+On the platform the model gets its own version number (e.g. your version 7 may become
+version 3 there); the tags `source_model_version` and `source_run_id` point back to your
+version. The platform uses the new `champion` from its next forecast on, without a restart.
+
 ## Everything at once
 
 ```bash
-uv run python main.py --steps prepare optuna train --station UTEC
+uv run python main.py --steps prepare optuna train promote --station UTEC
 ```
 
 While it runs, progress bars show which step is running and how many stations or
