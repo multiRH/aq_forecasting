@@ -88,6 +88,8 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `reuse lint` pre-commit hook (part of the CI `lint` job).
 
 ### Changed
+- `CLAUDE.md` no longer describes the removed `.temp/` folder (station data lives in
+  `data/air/`); `.tmp/` is git-ignored and holds handoff notes for `mrh_services`.
 - `train` no longer registers every model as "Production" under a name per
   hyperparameter set; MLflow stages are deprecated. Promotion moves the alias `champion`
   (known issue M10 partly fixed). The reuse check (`training.force_retrain: false`)
@@ -137,7 +139,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` (Codespaces added, then removed; only the MLflow fix remains) | 2026-12-13 | 6 | Claude Code (claude-opus-5-5; claude-haiku-5-5 for a web-fetch subagent): 72 requests, 53,698 output / 10,434,824 total tokens |
 | [#9](https://github.com/multiRH/aq_forecasting/pull/9) `feat/model-registry` | 2026-12-13 | 4 | Claude Code (claude-opus-5-5): 88 requests, 82,965 output / 20,755,834 total tokens |
 | [#10](https://github.com/multiRH/aq_forecasting/pull/10) `feat/promote-step` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 56 requests, 55,532 output / 15,822,964 total tokens |
-| [#11](https://github.com/multiRH/aq_forecasting/pull/11) `chore/mrh-services-sync` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 17 requests, 13,903 output / 3,455,467 total tokens |
+| [#11](https://github.com/multiRH/aq_forecasting/pull/11) `chore/mrh-services-sync` (with 2 commits pushed after #10 was merged) | 2026-12-14 | 4 | Claude Code (claude-opus-5-5): 34 requests, 22,026 output / 7,625,430 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
