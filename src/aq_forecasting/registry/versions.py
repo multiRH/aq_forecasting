@@ -52,6 +52,43 @@ def pip_requirements() -> list[str]:
     return pins
 
 
+def forecaster_model(
+    folder: Path, spec: ForecasterSpec, network: torch.nn.Module, scaler, requirements=None
+) -> dict:
+    """Arguments of ``mlflow.pyfunc.log_model`` / ``save_model`` for one forecaster.
+
+    The single definition of what a registered model contains: the parts written to
+    ``folder`` (weights, scaler, spec), the package code (``code_paths``, so serving needs
+    no aq_forecasting install), pinned requirements and the spec as metadata.
+
+    Args:
+        folder: Folder for the parts; it must exist until the model is logged or saved.
+        spec: Architecture and data settings of ``network``.
+        network: The trained network.
+        scaler: The scaler fitted on the training split (``features + [target]``).
+        requirements: Pip requirements; ``None`` = :func:`pip_requirements`.
+    """
+    return {
+        "python_model": CO2Forecaster(),
+        "artifacts": save_parts(Path(folder), spec, network, scaler),
+        "code_paths": [str(Path(aq_forecasting.__file__).parent)],
+        "pip_requirements": pip_requirements() if requirements is None else requirements,
+        # Readable without loading the model: mlflow.models.get_model_info(uri).metadata
+        "metadata": {"forecaster_spec": spec.model_dump(mode="json")},
+    }
+
+
+def save_forecaster(
+    path: Path | str, spec: ForecasterSpec, network: torch.nn.Module, scaler, requirements=None
+) -> Path:
+    """Save the forecaster as an MLflow model folder, packaged exactly as registered."""
+    with tempfile.TemporaryDirectory() as tmp:
+        mlflow.pyfunc.save_model(
+            str(path), **forecaster_model(Path(tmp), spec, network, scaler, requirements)
+        )
+    return Path(path)
+
+
 def register_forecaster(
     name: str,
     spec: ForecasterSpec,
@@ -78,13 +115,7 @@ def register_forecaster(
     """
     with tempfile.TemporaryDirectory() as tmp:
         info = mlflow.pyfunc.log_model(
-            name=MODEL_ARTIFACT,
-            python_model=CO2Forecaster(),
-            artifacts=save_parts(Path(tmp), spec, network, scaler),
-            code_paths=[str(Path(aq_forecasting.__file__).parent)],
-            pip_requirements=pip_requirements(),
-            # Readable without loading the model: mlflow.models.get_model_info(uri).metadata
-            metadata={"forecaster_spec": spec.model_dump(mode="json")},
+            name=MODEL_ARTIFACT, **forecaster_model(Path(tmp), spec, network, scaler)
         )
     model_version = mlflow.register_model(info.model_uri, name, tags=tags or {})
     client = MlflowClient()

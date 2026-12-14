@@ -1,0 +1,83 @@
+name: Forecaster image
+
+# Builds ghcr.io/multirh/aq-forecasting-forecaster (Dockerfile) and checks that a model,
+# packaged exactly as training registers it, loads and predicts inside it without network
+# (scripts/forecaster_image_smoke.py). Pushes the image only from main, tagged with the
+# commit: mrh_services' projects/aq/project.yaml pins that tag in a reviewed pull request.
+# Not a required check of the protect-main ruleset (it only runs when the image inputs change).
+
+on:
+  pull_request:
+    paths:
+      - Dockerfile
+      - pyproject.toml
+      - uv.lock
+      - src/aq_forecasting/**
+      - scripts/forecaster_image_smoke.py
+      - .github/workflows/forecaster-image.yml
+  push:
+    branches: [main]
+    paths:
+      - Dockerfile
+      - pyproject.toml
+      - uv.lock
+      - src/aq_forecasting/**
+      - scripts/forecaster_image_smoke.py
+      - .github/workflows/forecaster-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: forecaster-image-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/multirh/aq-forecasting-forecaster
+  # The platform's forecaster image, built from mrh_services at a pinned commit until
+  # mrh_services publishes it; then set BASE_IMAGE to ghcr.io/multirh/mrh-services-forecaster:<tag>
+  # and drop the "base image" step.
+  BASE_SOURCE: https://github.com/multiRH/mrh_services.git#6516feb408d11dc120d82a1cd4ab9def7ae5c917
+  BASE_IMAGE: mrh-services-forecaster:pinned
+
+jobs:
+  image:
+    name: forecaster image
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # no floating major tag upstream
+        with:
+          enable-cache: true
+      - name: Install dependencies
+        run: uv sync --frozen
+      - name: Build the platform's base image (mrh_services, target forecaster)
+        run: docker build --target forecaster --tag "$BASE_IMAGE" "$BASE_SOURCE"
+      - name: Build the forecaster image
+        run: |
+          docker build --build-arg BASE_IMAGE="$BASE_IMAGE" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --tag "$IMAGE:$GITHUB_SHA" .
+          docker image ls "$IMAGE"
+      - name: Smoke test (load and predict a model, no network)
+        env:
+          MLFLOW_DISABLE_TELEMETRY: "true"
+        run: |
+          smoke="$RUNNER_TEMP/smoke"
+          uv run --frozen python scripts/forecaster_image_smoke.py save "$smoke"
+          cp scripts/forecaster_image_smoke.py "$smoke/"
+          chmod -R a+rX "$smoke"
+          docker run --rm --network none --env MLFLOW_DISABLE_TELEMETRY=true \
+            --volume "$smoke:/smoke:ro" --entrypoint python "$IMAGE:$GITHUB_SHA" \
+            /smoke/forecaster_image_smoke.py predict /smoke
+      - name: Push to GHCR (main only)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GH_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$IMAGE:$GITHUB_SHA"

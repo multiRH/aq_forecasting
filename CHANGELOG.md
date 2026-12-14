@@ -13,6 +13,15 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- Forecaster image for the mrh_services platform (`Dockerfile`,
+  `ghcr.io/multirh/aq-forecasting-forecaster:<commit>`): the platform's generic forecaster
+  image plus the new `serve` dependency group (PyTorch CPU, scikit-learn, numpy) at the
+  versions of `uv.lock`; no model inside. The workflow `forecaster-image.yml` builds the
+  platform's base image from mrh_services at a pinned commit, builds the image, checks that
+  a model packaged as registered loads and predicts in it without network
+  (`scripts/forecaster_image_smoke.py`) and pushes it from `main` only.
+- `registry.versions.forecaster_model` (what a registered model contains, used by
+  `register_forecaster`) and `save_forecaster` (the same model as a folder).
 - `scripts/platform_status.py`, a Claude Code `SessionStart` hook: fetches a local clone
   of the platform repo `mrh_services` (never touching its branch or files) and reports
   its recent changes to the files shared with aq_forecasting and the contract version it
@@ -140,6 +149,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#9](https://github.com/multiRH/aq_forecasting/pull/9) `feat/model-registry` | 2026-12-13 | 4 | Claude Code (claude-opus-5-5): 88 requests, 82,965 output / 20,755,834 total tokens |
 | [#10](https://github.com/multiRH/aq_forecasting/pull/10) `feat/promote-step` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 56 requests, 55,532 output / 15,822,964 total tokens |
 | [#11](https://github.com/multiRH/aq_forecasting/pull/11) `chore/mrh-services-sync` (with 2 commits pushed after #10 was merged) | 2026-12-14 | 4 | Claude Code (claude-opus-5-5): 34 requests, 22,026 output / 7,625,430 total tokens |
+| [#12](https://github.com/multiRH/aq_forecasting/pull/12) `feat/forecaster-image` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 29 requests, 28,092 output / 7,409,547 total tokens |
 
 ## [0.1.0] - 2026-12-07
 

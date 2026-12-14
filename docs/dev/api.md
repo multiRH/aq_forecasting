@@ -76,3 +76,5 @@ docstrings (some are incomplete); see [design](design.md) for their origin.
 ::: scripts.log_prompt
 
 ::: scripts.platform_status
+
+::: scripts.forecaster_image_smoke

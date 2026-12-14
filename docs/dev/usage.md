@@ -87,6 +87,7 @@ resolve, and clear outputs before committing (outputs can contain station data).
 | Command | Purpose |
 | --- | --- |
 | `uv run python scripts/token_usage.py [--branch B]` | Claude Code token usage on a branch, as a CHANGELOG line |
+| `uv run python scripts/forecaster_image_smoke.py save DIR` / `predict DIR` | Smoke test of the forecaster image: save a model packaged as registered, then load and predict it (inside the image in CI) |
 | `uv run python scripts/check_commit_msg.py FILE` | Conventional Commits check (commit-msg hook) |
 | `uv run python scripts/add_claude_coauthor.py FILE` | Adds the Claude co-author trailer under Claude Code (prepare-commit-msg hook) |
 | `scripts/log_prompt.py` | Claude Code `UserPromptSubmit` hook: appends prompts to `.claude/prompts/` |

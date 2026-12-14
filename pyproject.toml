@@ -55,6 +55,14 @@ docs = [
     "mkdocs>=1.6.1,<2",  # MkDocs 2 is incompatible with the theme and plugins used here
     "mkdocstrings[python]>=1.0.8",
 ]
+# Added by the forecaster image (Dockerfile) to the platform's forecaster base image, at the
+# versions of uv.lock, so served models run with the libraries they were trained with
+# (the scaler is pickled with scikit-learn). The base image provides mlflow, pandas, pydantic.
+serve = [
+    "numpy>=2.5.5",
+    "scikit-learn>=1.9.1",
+    "torch>=2.15.0",
+]
 
 [tool.ruff]
 line-length = 100
