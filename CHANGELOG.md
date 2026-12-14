@@ -169,6 +169,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#10](https://github.com/multiRH/aq_forecasting/pull/10) `feat/promote-step` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 56 requests, 55,532 output / 15,822,964 total tokens |
 | [#11](https://github.com/multiRH/aq_forecasting/pull/11) `chore/mrh-services-sync` (with 2 commits pushed after #10 was merged) | 2026-12-14 | 4 | Claude Code (claude-opus-5-5): 34 requests, 22,026 output / 7,625,430 total tokens |
 | [#12](https://github.com/multiRH/aq_forecasting/pull/12) `feat/forecaster-image` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 29 requests, 28,092 output / 7,409,547 total tokens |
+| [#13](https://github.com/multiRH/aq_forecasting/pull/13) `feat/platform-frame-contract` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 51 requests, 41,665 output / 8,109,648 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
