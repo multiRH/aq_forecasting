@@ -1,8 +1,8 @@
 name: Forecaster image
 
 # Builds ghcr.io/multirh/aq-forecasting-forecaster (Dockerfile) and checks that a model,
-# packaged exactly as training registers it, loads and predicts inside it without network
-# (scripts/forecaster_image_smoke.py). Pushes the image only from main, tagged with the
+# packaged exactly as training registers it, forecasts inside it through the platform's own
+# generic server code (frame input), without network (scripts/forecaster_image_smoke.py). Pushes the image only from main, tagged with the
 # commit: mrh_services' projects/aq/project.yaml pins that tag in a reviewed pull request.
 # Not a required check of the protect-main ruleset (it only runs when the image inputs change).
 
@@ -38,7 +38,7 @@ env:
   # The platform's forecaster image, built from mrh_services at a pinned commit until
   # mrh_services publishes it; then set BASE_IMAGE to ghcr.io/multirh/mrh-services-forecaster:<tag>
   # and drop the "base image" step.
-  BASE_SOURCE: https://github.com/multiRH/mrh_services.git#6516feb408d11dc120d82a1cd4ab9def7ae5c917
+  BASE_SOURCE: https://github.com/multiRH/mrh_services.git#18a7c5af5021229d73ca4c7480b64aed53ddf59a
   BASE_IMAGE: mrh-services-forecaster:pinned
 
 jobs:
@@ -63,7 +63,7 @@ jobs:
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             --tag "$IMAGE:$GITHUB_SHA" .
           docker image ls "$IMAGE"
-      - name: Smoke test (load and predict a model, no network)
+      - name: Smoke test (the platform's server forecasts with a model, no network)
         env:
           MLFLOW_DISABLE_TELEMETRY: "true"
         run: |
@@ -73,7 +73,7 @@ jobs:
           chmod -R a+rX "$smoke"
           docker run --rm --network none --env MLFLOW_DISABLE_TELEMETRY=true \
             --volume "$smoke:/smoke:ro" --entrypoint python "$IMAGE:$GITHUB_SHA" \
-            /smoke/forecaster_image_smoke.py predict /smoke
+            /smoke/forecaster_image_smoke.py predict /smoke --platform
       - name: Push to GHCR (main only)
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         env:

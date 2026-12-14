@@ -1,8 +1,8 @@
 """Write the JSON Schema of the forecasting contract (pydantic models) to a folder.
 
-The platform (another repository, any language) validates station payloads and model
-requests/responses against these files. Regenerate them whenever
-``src/aq_forecasting/registry/schemas.py`` changes:
+The platform (another repository, any language) checks station payloads and model
+metadata against these files; the forecast request and response are the platform's own.
+Regenerate them whenever ``src/aq_forecasting/registry/schemas.py`` changes:
 
     uv run python scripts/export_schemas.py <folder>
 """
@@ -17,17 +17,10 @@ from pathlib import Path
 from pydantic import BaseModel
 
 import aq_forecasting
-from aq_forecasting.registry.schemas import (
-    ForecasterSpec,
-    ForecastRequest,
-    ForecastResponse,
-    Measurement,
-)
+from aq_forecasting.registry.schemas import ForecasterSpec, Measurement
 
 MODELS: dict[str, type[BaseModel]] = {
     "measurement": Measurement,
-    "forecast-request": ForecastRequest,
-    "forecast-response": ForecastResponse,
     "forecaster-spec": ForecasterSpec,
 }
 

@@ -20,7 +20,12 @@ import torch
 from mlflow import MlflowClient
 
 import aq_forecasting
-from aq_forecasting.registry.forecaster import CO2Forecaster, save_parts
+from aq_forecasting.registry.forecaster import (
+    MODEL_INPUT,
+    CO2Forecaster,
+    model_signature,
+    save_parts,
+)
 from aq_forecasting.registry.schemas import ForecasterSpec
 
 MODEL_ARTIFACT = "forecaster"
@@ -59,7 +64,8 @@ def forecaster_model(
 
     The single definition of what a registered model contains: the parts written to
     ``folder`` (weights, scaler, spec), the package code (``code_paths``, so serving needs
-    no aq_forecasting install), pinned requirements and the spec as metadata.
+    no aq_forecasting install), pinned requirements, the signature (one column per
+    feature) and, as metadata, the spec and the input convention (``model_input``).
 
     Args:
         folder: Folder for the parts; it must exist until the model is logged or saved.
@@ -73,8 +79,9 @@ def forecaster_model(
         "artifacts": save_parts(Path(folder), spec, network, scaler),
         "code_paths": [str(Path(aq_forecasting.__file__).parent)],
         "pip_requirements": pip_requirements() if requirements is None else requirements,
+        "signature": model_signature(spec),
         # Readable without loading the model: mlflow.models.get_model_info(uri).metadata
-        "metadata": {"forecaster_spec": spec.model_dump(mode="json")},
+        "metadata": {"forecaster_spec": spec.model_dump(mode="json"), "model_input": MODEL_INPUT},
     }
 
 

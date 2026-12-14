@@ -97,6 +97,22 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `reuse lint` pre-commit hook (part of the CI `lint` job).
 
 ### Changed
+- **Breaking for registered models:** the forecaster pyfunc takes the platform's
+  project-neutral `frame` input (mrh_services `MODEL_INPUT=frame`): a DataFrame with the
+  step times as index and one column per feature, returning one column (`CO2`, ppm)
+  indexed by the forecast times. The signature lists the features (MLflow refuses a
+  missing one), every row is still checked against `Measurement`, and the metadata
+  `model_input: frame` marks the convention. `promote` builds the same frames and refuses
+  versions registered before (retrain them); `evaluate_and_promote` lost its unused
+  `station` argument. The contract is split by ownership: the platform owns the request,
+  response, `ModelSpec`, naming and aliases; this project owns `Measurement` and
+  `ForecasterSpec`.
+- The image smoke test sends a platform `ForecastRequest` through mrh_services' own
+  generic `Forecaster` inside the image (`--platform` in CI), and the base image is built
+  from mrh_services `18a7c5a`.
+- The `tracking` test fixture clears MLflow's active experiment between test modules
+  (running `test_registry.py` before another registry module failed with "No Experiment
+  with id=1").
 - `CLAUDE.md` no longer describes the removed `.temp/` folder (station data lives in
   `data/air/`); `.tmp/` is git-ignored and holds handoff notes for `mrh_services`.
 - `train` no longer registers every model as "Production" under a name per
@@ -126,6 +142,9 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   ruff, pytest and coverage settings.
 
 ### Removed
+- `ForecastRequest` / `ForecastResponse` from `registry.schemas` and their JSON Schema in
+  `scripts/export_schemas.py`: the platform's contract defines the forecast request and
+  response for every project.
 - Read the Docs hosting (`.readthedocs.yaml`, `mkdocs.dev.yml`) and the `mkdocs-material`
   dependency; the separate docs hooks are one `docs` hook.
 
@@ -150,6 +169,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#10](https://github.com/multiRH/aq_forecasting/pull/10) `feat/promote-step` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 56 requests, 55,532 output / 15,822,964 total tokens |
 | [#11](https://github.com/multiRH/aq_forecasting/pull/11) `chore/mrh-services-sync` (with 2 commits pushed after #10 was merged) | 2026-12-14 | 4 | Claude Code (claude-opus-5-5): 34 requests, 22,026 output / 7,625,430 total tokens |
 | [#12](https://github.com/multiRH/aq_forecasting/pull/12) `feat/forecaster-image` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 29 requests, 28,092 output / 7,409,547 total tokens |
+| [#13](https://github.com/multiRH/aq_forecasting/pull/13) `feat/platform-frame-contract` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 51 requests, 41,665 output / 8,109,648 total tokens |
 
 ## [0.1.0] - 2026-12-07
 

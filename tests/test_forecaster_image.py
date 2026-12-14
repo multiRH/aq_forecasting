@@ -1,12 +1,15 @@
 """Tests for the forecaster image inputs (Dockerfile, serve group, smoke script); no Docker."""
 
 import importlib.util
+import json
 import os
 import re
 import subprocess
 import sys
 import tomllib
 from pathlib import Path
+
+import pytest
 
 from aq_forecasting.registry.versions import SERVING_PACKAGES
 
@@ -55,3 +58,8 @@ def test_smoke_model_carries_its_code_and_predicts_in_a_fresh_interpreter(tmp_pa
     )
     assert result.returncode == 0, result.stderr[-2000:]
     assert "forecast ok: 12 horizons" in result.stdout
+    assert "via local frame" in result.stdout  # mrh_services is not installed here
+    request = json.loads((tmp_path / "request.json").read_text(encoding="utf-8"))
+    assert set(request) == {"station", "target", "horizon", "times", "inputs"}  # platform shape
+    with pytest.raises(SystemExit, match="not the platform's base image"):
+        smoke.predict(tmp_path, platform=True)

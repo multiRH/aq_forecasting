@@ -35,10 +35,19 @@ def tracking(tmp_path_factory):
     server). Artifacts go to its folder, which is the working directory. Tests in a module
     use distinct registered model names."""
     import mlflow
+    import mlflow.tracking.fluent
+
+    def forget_experiment():
+        # set_experiment (e.g. in train.main) keeps the id globally and in the environment;
+        # the next module's new store would not know it ("No Experiment with id=1").
+        mlflow.tracking.fluent._active_experiment_id = None
+        os.environ.pop("MLFLOW_EXPERIMENT_ID", None)
 
     folder = tmp_path_factory.mktemp("mlflow")
     with pytest.MonkeyPatch.context() as patch:
         patch.chdir(folder)
+        forget_experiment()
         mlflow.set_tracking_uri(f"sqlite:///{(folder / 'mlflow.db').as_posix()}")
         yield folder
         mlflow.set_tracking_uri(None)
+        forget_experiment()

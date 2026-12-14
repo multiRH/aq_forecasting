@@ -17,14 +17,8 @@ from pydantic import ValidationError
 from sklearn.preprocessing import StandardScaler
 
 from aq_forecasting.registry import versions
-from aq_forecasting.registry.forecaster import CO2Forecaster, build_network, save_parts
-from aq_forecasting.registry.schemas import (
-    ForecasterSpec,
-    ForecastRequest,
-    ForecastResponse,
-    Measurement,
-    measurements_from_frame,
-)
+from aq_forecasting.registry.forecaster import build_network
+from aq_forecasting.registry.schemas import ForecasterSpec, Measurement, measurements_from_frame
 from aq_forecasting.utils.config import ConfigHandler
 
 FEATURES = ["TEM", "HUM", "VOC"]
@@ -51,10 +45,11 @@ def parts(spec, station_frame):
     return network, scaler
 
 
-def request_for(window, station="SYN"):
-    """A ForecastRequest as a consumer sends it (plain dicts) from a frame of rows."""
-    measurements = [m.model_dump() for m in measurements_from_frame(window)]
-    return {"station": station, "measurements": measurements}
+def platform_input(window):
+    """The input as the platform's generic forecaster builds it (``MODEL_INPUT=frame``):
+    ``pd.DataFrame(request.inputs, index=pd.DatetimeIndex(request.times, name="time"))``."""
+    inputs = {name: window[name].astype(float).tolist() for name in FEATURES}
+    return pd.DataFrame(inputs, index=pd.DatetimeIndex(list(window.index), name="time"))
 
 
 def expected_forecast(network, scaler, window):
@@ -66,75 +61,82 @@ def expected_forecast(network, scaler, window):
 
 
 def saved_forecaster(tmp_path, spec, network, scaler):
-    path = tmp_path / "model"
-    artifacts = save_parts(tmp_path / "parts", spec, network, scaler)
-    mlflow.pyfunc.save_model(
-        path, python_model=CO2Forecaster(), artifacts=artifacts, pip_requirements=[]
-    )
+    path = versions.save_forecaster(tmp_path / "model", spec, network, scaler, requirements=[])
     return mlflow.pyfunc.load_model(str(path))
 
 
-def test_forecaster_predicts_ppm_for_each_request(tmp_path, spec, parts, station_frame):
+def test_forecaster_predicts_ppm_for_the_platform_frame(tmp_path, spec, parts, station_frame):
     network, scaler = parts
     model = saved_forecaster(tmp_path, spec, network, scaler)
-    first, second = station_frame.iloc[-6:], station_frame.iloc[-12:-6]
-    responses = model.predict([request_for(first), request_for(second, station=None)])
+    window = station_frame.iloc[-6:]
+    forecast = model.predict(platform_input(window))
 
-    assert all(isinstance(response, ForecastResponse) for response in responses)
-    assert responses[0].horizons == [1, 2, 3]
-    np.testing.assert_allclose(
-        responses[0].co2_ppm, expected_forecast(network, scaler, first), rtol=1e-5
-    )
-    np.testing.assert_allclose(
-        responses[1].co2_ppm, expected_forecast(network, scaler, second), rtol=1e-5
-    )
-    last = first.index[-1]
-    assert responses[0].timestamps == [
-        (last + pd.Timedelta(minutes=15 * h)).to_pydatetime() for h in (1, 2, 3)
-    ]
-    assert responses[0].station == "SYN" and responses[1].station is None
+    assert list(forecast.columns) == ["CO2"]
+    expected = expected_forecast(network, scaler, window)
+    np.testing.assert_allclose(forecast["CO2"], expected, rtol=1e-5)
+    last = window.index[-1]
+    assert list(forecast.index) == [last + pd.Timedelta(minutes=15 * h) for h in (1, 2, 3)]
+    # the platform flattens the output: to_numpy().ravel() gives one value per step
+    assert forecast.to_numpy().ravel().tolist() == forecast["CO2"].tolist()
 
 
-def test_forecaster_signature_comes_from_the_pydantic_models(tmp_path, spec, parts):
-    signature = saved_forecaster(tmp_path, spec, *parts).metadata.signature
-    assert "measurements: Array({CO2: double (optional)" in str(signature.inputs)
-    assert "co2_ppm: Array(double)" in str(signature.outputs)
+def test_forecaster_signature_and_metadata_describe_the_input(tmp_path, spec, parts):
+    metadata = saved_forecaster(tmp_path, spec, *parts).metadata
+    assert metadata.signature.inputs.input_names() == FEATURES
+    assert metadata.signature.outputs.input_names() == ["CO2"]
+    assert metadata.metadata["model_input"] == "frame"
+    spec_metadata = metadata.metadata["forecaster_spec"]  # read by the platform's ModelSpec
+    assert spec_metadata["features"] == FEATURES and spec_metadata["freq"] == "15min"
 
 
-def drop_first(request):
-    request["measurements"].pop(0)
+def test_forecaster_takes_columns_in_any_order(tmp_path, spec, parts, station_frame):
+    model = saved_forecaster(tmp_path, spec, *parts)
+    frame = platform_input(station_frame.iloc[-6:])
+    pd.testing.assert_frame_equal(model.predict(frame[FEATURES[::-1]]), model.predict(frame))
 
 
-def drop_middle(request):
-    request["measurements"].pop(3)
-    request["measurements"].insert(0, {**request["measurements"][0]})
-    request["measurements"][0]["timestamp"] -= pd.Timedelta(minutes=30)
+def drop_first(frame):
+    return frame.iloc[1:]
 
 
-def no_voc(request):
-    request["measurements"][2]["VOC"] = None
+def drop_middle(frame):
+    shifted = frame.index.to_series()
+    shifted.iloc[0] -= pd.Timedelta(minutes=30)
+    return frame.set_axis(pd.DatetimeIndex(shifted, name="time"))
+
+
+def no_voc(frame):
+    return frame.assign(VOC=[*frame["VOC"].iloc[:-1], np.nan])
+
+
+def humid(frame):
+    return frame.assign(HUM=120.0)
+
+
+def numbered(frame):
+    return frame.reset_index(drop=True)
 
 
 @pytest.mark.parametrize(
     ("change", "message"),
     [
-        (drop_first, "Expected 6 measurements"),
+        (drop_first, "Expected 6 steps"),
         (drop_middle, "15min apart, without gaps"),
         (no_voc, "needs a value for each of"),
+        (humid, "less than or equal to 100"),
+        (numbered, "DatetimeIndex"),
     ],
 )
 def test_forecaster_rejects_bad_windows(tmp_path, spec, parts, station_frame, change, message):
     model = saved_forecaster(tmp_path, spec, *parts)
-    request = request_for(station_frame.iloc[-6:])
-    change(request)
     with pytest.raises(ValueError, match=message):
-        model.predict([request])
+        model.predict(change(platform_input(station_frame.iloc[-6:])))
 
 
-def test_forecaster_rejects_requests_that_do_not_match_the_schema(tmp_path, spec, parts):
+def test_forecaster_rejects_a_missing_feature(tmp_path, spec, parts, station_frame):
     model = saved_forecaster(tmp_path, spec, *parts)
-    with pytest.raises(mlflow.exceptions.MlflowException, match="type hint"):
-        model.predict([{"measurements": [{"timestamp": "2025-07-01T00:00:00Z", "TEM": "warm"}]}])
+    with pytest.raises(mlflow.exceptions.MlflowException, match="VOC"):
+        model.predict(platform_input(station_frame.iloc[-6:]).drop(columns="VOC"))
 
 
 def test_measurement_schema_matches_the_station_data(station_frame):
@@ -149,12 +151,7 @@ def test_measurement_schema_matches_the_station_data(station_frame):
         Measurement(timestamp=first.timestamp, PM25=3.0)  # unknown field
 
 
-def test_request_and_spec_validate_their_fields(spec, station_frame):
-    newer, older = measurements_from_frame(station_frame.iloc[:2])[::-1]
-    with pytest.raises(ValidationError, match="increasing time order"):
-        ForecastRequest(measurements=[newer, older])
-    with pytest.raises(ValidationError):
-        ForecastRequest(measurements=[older], unknown=1)
+def test_spec_validates_its_fields(spec):
     with pytest.raises(ValidationError, match="Measurement fields"):
         ForecasterSpec(**{**spec.model_dump(), "features": ["TEM", "PM25"]})
     with pytest.raises(ValidationError):
@@ -252,9 +249,8 @@ def test_train_registers_a_challenger_with_lineage(tracking, station_frame):
     assert version.tags["data_start"].startswith("2025-07-01")
     assert len(version.tags["git_commit"]) == 40  # read from the package, not the cwd
     model = mlflow.pyfunc.load_model("models:/aq-co2-SYN@challenger")
-    [forecast] = model.predict([request_for(station_frame.iloc[-8:])])
-    assert forecast.horizons == [1, 2, 3, 4]
-    assert all(0 < value < 2000 for value in forecast.co2_ppm)  # ppm, not scaled units
-    assert len(forecast.timestamps) == 4
+    forecast = model.predict(platform_input(station_frame.iloc[-8:]))["CO2"]
+    assert len(forecast) == 4
+    assert all(0 < value < 2000 for value in forecast)  # ppm, not scaled units
     spec = model.metadata.metadata["forecaster_spec"]  # readable by the platform
     assert spec["input_sequence_length"] == 8 and spec["freq"] == "15min"
