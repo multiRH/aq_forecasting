@@ -33,6 +33,15 @@ Python 3.12, `uv`, src layout, build backend `uv_build`. Groups: `dev` (default)
 - Module origins and the two duplicated names (`plot_dataframes`, `plot_distributions` in different modules) are listed in `docs/dev/design.md`.
 - Notebooks in `notebooks/` contain no function definitions; they import from the package and use `../data/...` paths. Commit them with outputs cleared (outputs can contain station data).
 
+## Platform (mrh_services)
+
+The platform repo `multiRH/mrh_services` (MLflow server, forecaster, dashboard, ingestion) is developed separately. **Check it before developing**: the `SessionStart` hook (`scripts/platform_status.py`) fetches the clone at `../mrh_services` (or `MRH_SERVICES_DIR`) and lists recent `origin/main` changes to shared files; read them with `git -C ../mrh_services show origin/main:<path>`. That clone is the user's working copy: only `git fetch`, never switch, edit, commit or push there. Changes the platform needs go as notes into `.tmp/` (git-ignored), which the user forwards.
+
+Shared files (a change on one side can break the other):
+
+- Here: `src/aq_forecasting/registry/schemas.py` (the contract; mrh_services' daily `aq-contract.yml` downloads this one file and imports it alone with pydantic and pandas, so it must keep its path and import nothing from the package, torch or `__future__`: `tests/test_platform_status.py` checks), `src/aq_forecasting/__init__.py` (`__version__`, read by that sync), `registry/forecaster.py` (pyfunc I/O, metadata `forecaster_spec`), model name `aq-co2-{station}`, aliases `challenger`/`champion`, version tags.
+- There: `contracts/aq_forecasting/` (pinned JSON Schemas, `SOURCE.json`), `projects/aq/project.yaml` (fields, model template `aq-{target}-{station}`, planned forecaster image `ghcr.io/multirh/aq-forecasting-forecaster` built FROM `mrh-services-forecaster`), `src/mrh_services/forecasting/` (`contract.py`, `server.py` re-resolves `@champion`, `scheduler.py`), `docs/`.
+
 ## Conventions
 
 - The moved legacy modules (`src/aq_forecasting/{datautils,modelzoo,evaluation,utils,training}/*.py`) and `notebooks/*.ipynb` are exempt from ruff lint and format (`pyproject.toml`) to keep them as moved; new code (root `main.py`, `scripts/`, `tests/`) is fully linted (Google docstrings, line length 100). Remove a module from the exemption when refactoring it.

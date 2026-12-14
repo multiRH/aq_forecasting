@@ -70,3 +70,5 @@ docstrings (some are incomplete); see [design](design.md) for their origin.
 ::: scripts.add_claude_coauthor
 
 ::: scripts.log_prompt
+
+::: scripts.platform_status

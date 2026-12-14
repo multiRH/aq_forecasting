@@ -13,6 +13,12 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- `scripts/platform_status.py`, a Claude Code `SessionStart` hook: fetches a local clone
+  of the platform repo `mrh_services` (never touching its branch or files) and reports
+  its recent changes to the files shared with aq_forecasting and the contract version it
+  pinned; `CLAUDE.md` lists the shared files. A test keeps `registry/schemas.py`
+  importable on its own (pydantic and pandas only), as the platform's contract sync
+  requires.
 - Model registry for the platform (`aq_forecasting.registry`): `train` registers a
   self-contained MLflow pyfunc (network, fitted scaler, feature settings, package code,
   pinned requirements) as a new version of **one model per station**,
