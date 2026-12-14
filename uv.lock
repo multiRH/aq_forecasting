@@ -282,6 +282,12 @@ docs = [
     { name = "mkdocs" },
     { name = "mkdocstrings", extra = ["python"] },
 ]
+serve = [
+    { name = "numpy" },
+    { name = "scikit-learn" },
+    { name = "torch", version = "2.15.0", source = { registry = "https://pypi.org/simple" }, marker = "sys_platform == 'darwin'" },
+    { name = "torch", version = "2.15.0+cpu", source = { registry = "https://download.pytorch.org/whl/cpu" }, marker = "sys_platform != 'darwin'" },
+]
 
 [package.metadata]
 requires-dist = [
@@ -320,6 +326,12 @@ dev = [
 docs = [
     { name = "mkdocs", specifier = ">=1.6.1,<2" },
     { name = "mkdocstrings", extras = ["python"], specifier = ">=1.0.8" },
+]
+serve = [
+    { name = "numpy", specifier = ">=2.5.5" },
+    { name = "scikit-learn", specifier = ">=1.9.1" },
+    { name = "torch", marker = "sys_platform != 'darwin'", specifier = ">=2.15.0", index = "https://download.pytorch.org/whl/cpu" },
+    { name = "torch", marker = "sys_platform == 'darwin'", specifier = ">=2.15.0" },
 ]
 
 [[package]]

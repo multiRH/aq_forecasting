@@ -86,5 +86,19 @@ used by `training.force_retrain: false` to reuse a version), `station`, `model_t
 `train_end_timestamp`, `val_end_timestamp`. MLflow stages ("Production") are no longer
 used: promotion moves the alias `champion` to the version that is served (not automated
 yet), so the platform loads `@champion` and needs no redeploy.
+
+**Serving image** (`Dockerfile`, workflow `forecaster-image.yml`). The platform
+(`mrh_services`) runs one generic forecaster server per project; a project with its own
+libraries builds its image `FROM` the platform's `mrh-services-forecaster` (MLflow,
+pandas, pydantic) and adds them. `ghcr.io/multirh/aq-forecasting-forecaster` adds the
+`serve` dependency group (PyTorch CPU, scikit-learn, numpy) exported from `uv.lock` with
+hashes, so models run with the versions they were trained with (the scaler is pickled).
+It holds no model and no aq_forecasting code: `registry.versions.forecaster_model` is the
+single definition of what a registered model contains, including the package code
+(`code_paths`). CI builds the base image from `mrh_services` at a pinned commit, builds
+this image, loads a model saved by `save_forecaster` inside it without network
+(`scripts/forecaster_image_smoke.py`) and pushes `:<commit>` from `main` only. Requests
+must carry `timestamp` as `datetime` objects: MLflow validates the `list[ForecastRequest]`
+type hint strictly and rejects ISO strings.
 - Known violations of these rules in the moved code (H2, H3, M5) are listed in
   [design](design.md#known-issues-and-improvements).

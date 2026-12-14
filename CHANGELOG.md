@@ -13,6 +13,15 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 ## [Unreleased]
 
 ### Added
+- Forecaster image for the mrh_services platform (`Dockerfile`,
+  `ghcr.io/multirh/aq-forecasting-forecaster:<commit>`): the platform's generic forecaster
+  image plus the new `serve` dependency group (PyTorch CPU, scikit-learn, numpy) at the
+  versions of `uv.lock`; no model inside. The workflow `forecaster-image.yml` builds the
+  platform's base image from mrh_services at a pinned commit, builds the image, checks that
+  a model packaged as registered loads and predicts in it without network
+  (`scripts/forecaster_image_smoke.py`) and pushes it from `main` only.
+- `registry.versions.forecaster_model` (what a registered model contains, used by
+  `register_forecaster`) and `save_forecaster` (the same model as a folder).
 - Model registry for the platform (`aq_forecasting.registry`): `train` registers a
   self-contained MLflow pyfunc (network, fitted scaler, feature settings, package code,
   pinned requirements) as a new version of **one model per station**,
