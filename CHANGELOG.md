@@ -97,6 +97,9 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `reuse lint` pre-commit hook (part of the CI `lint` job).
 
 ### Changed
+- `CLAUDE.md`: the contract with mrh_services is agreed per project and changed only on
+  request, never by a scheduled sync; `registry/schemas.py` still stays importable on its
+  own for a sync run by hand.
 - **Breaking for registered models:** the forecaster pyfunc takes the platform's
   project-neutral `frame` input (mrh_services `MODEL_INPUT=frame`): a DataFrame with the
   step times as index and one column per feature, returning one column (`CO2`, ppm)
@@ -170,6 +173,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#11](https://github.com/multiRH/aq_forecasting/pull/11) `chore/mrh-services-sync` (with 2 commits pushed after #10 was merged) | 2026-12-14 | 4 | Claude Code (claude-opus-5-5): 34 requests, 22,026 output / 7,625,430 total tokens |
 | [#12](https://github.com/multiRH/aq_forecasting/pull/12) `feat/forecaster-image` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 29 requests, 28,092 output / 7,409,547 total tokens |
 | [#13](https://github.com/multiRH/aq_forecasting/pull/13) `feat/platform-frame-contract` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 51 requests, 41,665 output / 8,109,648 total tokens |
+| [#14](https://github.com/multiRH/aq_forecasting/pull/14) `docs/contract-on-request` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 4 requests, 2,186 output / 818,048 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
