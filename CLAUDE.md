@@ -40,7 +40,7 @@ The platform repo `multiRH/mrh_services` (MLflow server, forecaster, dashboard, 
 
 Shared files (a change on one side can break the other):
 
-- Here: `src/aq_forecasting/registry/schemas.py` (the contract; mrh_services' daily `aq-contract.yml` downloads this one file and imports it alone with pydantic and pandas, so it must keep its path and import nothing from the package, torch or `__future__`: `tests/test_platform_status.py` checks), `src/aq_forecasting/__init__.py` (`__version__`, read by that sync), `registry/forecaster.py` (pyfunc I/O, metadata `forecaster_spec`), model name `aq-co2-{station}`, aliases `challenger`/`champion`, version tags.
+- Here: `src/aq_forecasting/registry/schemas.py` (this project's part of the contract, agreed with the platform and changed only on request, never by a scheduled sync; a platform-side sync may import this one file alone with pydantic and pandas, so it must keep its path and import nothing from the package, torch or `__future__`: `tests/test_platform_status.py` checks), `src/aq_forecasting/__init__.py` (`__version__`, read by such a sync), `registry/forecaster.py` (pyfunc I/O, metadata `forecaster_spec`), model name `aq-co2-{station}`, aliases `challenger`/`champion`, version tags.
 - There: `contracts/aq_forecasting/` (pinned JSON Schemas, `SOURCE.json`), `projects/aq/project.yaml` (fields, model template `aq-{target}-{station}`, planned forecaster image `ghcr.io/multirh/aq-forecasting-forecaster` built FROM `mrh-services-forecaster`), `src/mrh_services/forecasting/` (`contract.py`, `server.py` re-resolves `@champion`, `scheduler.py`), `docs/`.
 
 ## Conventions
