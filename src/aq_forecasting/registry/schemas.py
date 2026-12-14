@@ -1,25 +1,27 @@
-"""Pydantic models: the station data schema, the forecaster's settings, input and output.
+"""Pydantic models: the station data schema and the forecaster's settings.
 
-These models are the **contract** between this repository and the platform that ingests
-station data, stores it and serves forecasts:
+This project's part of the contract with the platform (``multiRH/mrh_services``):
 
 - :class:`Measurement`: one reading of a station. Same names and units as the columns of
   ``data/air/consolidated/{station}.csv`` and the features in ``configs/config.yaml``; the
-  platform's ingestion (MQTT payloads, database table) should use the same fields.
-- :class:`ForecastRequest` / :class:`ForecastResponse`: the type hints of
-  :meth:`CO2Forecaster.predict <aq_forecasting.registry.forecaster.CO2Forecaster.predict>`.
-  MLflow derives the model signature from them and validates every request against them
-  before the model runs.
-- :class:`ForecasterSpec`: the settings stored with each registered model (``spec.json``).
+  platform's manifest (``projects/aq/project.yaml``) declares the same fields, units and
+  ranges for ingestion. The registered model validates every input row against it.
+- :class:`ForecasterSpec`: the settings stored with each registered model (``spec.json``
+  and model metadata ``forecaster_spec``, read by the platform as its ``ModelSpec``).
 
-No ``from __future__ import annotations``: MLflow reads these annotations at run time.
+The forecast request and response belong to the platform (its ``forecasting.contract``,
+the same for every project); the model speaks its project-neutral ``frame`` input (see
+:mod:`aq_forecasting.registry.forecaster`).
+
+This module stays standalone (pydantic and pandas only, no package imports and no
+``from __future__``): the platform's contract sync imports this one file on its own.
 """
 
 from datetime import datetime, timedelta
 from typing import Any, Literal
 
 import pandas as pd
-from pydantic import BaseModel, ConfigDict, Field, field_validator, model_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 ModelType = Literal["BaseLSTM", "AttentionLSTM"]
 
@@ -103,34 +105,3 @@ class ForecasterSpec(BaseModel):
     def step(self) -> timedelta | None:
         """Time between two forecast steps, or ``None`` when ``freq`` is unknown."""
         return None if self.freq is None else pd.Timedelta(self.freq).to_pytimedelta()
-
-
-class ForecastRequest(BaseModel):
-    """The last measurements of a station, oldest first: the input of one forecast.
-
-    The model needs exactly ``input_sequence_length`` measurements at the training
-    frequency (``freq``, e.g. every 15 minutes, without gaps), each with all its features.
-    """
-
-    model_config = ConfigDict(extra="forbid")
-
-    station: str | None = Field(default=None, description="Station code, e.g. UTEC")
-    measurements: list[Measurement] = Field(min_length=1, description="Oldest first")
-
-    @model_validator(mode="after")
-    def _oldest_first(self) -> "ForecastRequest":
-        times = [measurement.timestamp for measurement in self.measurements]
-        if any(later <= earlier for earlier, later in zip(times, times[1:], strict=False)):
-            raise ValueError("measurements must be in increasing time order")
-        return self
-
-
-class ForecastResponse(BaseModel):
-    """The CO2 forecast for the steps after the request's last measurement."""
-
-    station: str | None = Field(default=None, description="Station code from the request")
-    horizons: list[int] = Field(description="Steps ahead: 1 … output_sequence_length")
-    timestamps: list[datetime] | None = Field(
-        default=None, description="Time of each step (last measurement + horizon × freq)"
-    )
-    co2_ppm: list[float] = Field(description="Forecast CO2 in ppm, one value per horizon")

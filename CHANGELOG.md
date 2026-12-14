@@ -97,6 +97,22 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   `reuse lint` pre-commit hook (part of the CI `lint` job).
 
 ### Changed
+- **Breaking for registered models:** the forecaster pyfunc takes the platform's
+  project-neutral `frame` input (mrh_services `MODEL_INPUT=frame`): a DataFrame with the
+  step times as index and one column per feature, returning one column (`CO2`, ppm)
+  indexed by the forecast times. The signature lists the features (MLflow refuses a
+  missing one), every row is still checked against `Measurement`, and the metadata
+  `model_input: frame` marks the convention. `promote` builds the same frames and refuses
+  versions registered before (retrain them); `evaluate_and_promote` lost its unused
+  `station` argument. The contract is split by ownership: the platform owns the request,
+  response, `ModelSpec`, naming and aliases; this project owns `Measurement` and
+  `ForecasterSpec`.
+- The image smoke test sends a platform `ForecastRequest` through mrh_services' own
+  generic `Forecaster` inside the image (`--platform` in CI), and the base image is built
+  from mrh_services `18a7c5a`.
+- The `tracking` test fixture clears MLflow's active experiment between test modules
+  (running `test_registry.py` before another registry module failed with "No Experiment
+  with id=1").
 - `CLAUDE.md` no longer describes the removed `.temp/` folder (station data lives in
   `data/air/`); `.tmp/` is git-ignored and holds handoff notes for `mrh_services`.
 - `train` no longer registers every model as "Production" under a name per
@@ -126,6 +142,9 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   ruff, pytest and coverage settings.
 
 ### Removed
+- `ForecastRequest` / `ForecastResponse` from `registry.schemas` and their JSON Schema in
+  `scripts/export_schemas.py`: the platform's contract defines the forecast request and
+  response for every project.
 - Read the Docs hosting (`.readthedocs.yaml`, `mkdocs.dev.yml`) and the `mkdocs-material`
   dependency; the separate docs hooks are one `docs` hook.
 

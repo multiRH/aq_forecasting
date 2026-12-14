@@ -333,7 +333,7 @@ def run_promote(config: ConfigHandler, logger: LoggerHandler) -> bool:
     rules = PromotionRules(**config.get_section("promotion"))
     logger.info("Promotion check for %s on %s (apply=%s)", name, data_path, rules.apply)
 
-    decision = evaluate_and_promote(name, pd.read_parquet(data_path), rules, station)
+    decision = evaluate_and_promote(name, pd.read_parquet(data_path), rules)
     horizons = range(1, len(decision.candidate_scores.mae_per_horizon) + 1)
     logger.info(
         "Evaluation %s .. %s, %d windows", decision.eval_start, decision.eval_end, decision.windows

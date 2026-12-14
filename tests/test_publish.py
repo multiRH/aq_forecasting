@@ -11,7 +11,7 @@ from sklearn.preprocessing import StandardScaler
 import main as cli
 from aq_forecasting.registry.forecaster import build_network
 from aq_forecasting.registry.publish import PublishSettings, publish_version
-from aq_forecasting.registry.schemas import ForecasterSpec, measurements_from_frame
+from aq_forecasting.registry.schemas import ForecasterSpec
 from aq_forecasting.registry.versions import register_forecaster
 
 FEATURES = ["TEM", "HUM", "VOC"]
@@ -76,9 +76,7 @@ def test_publish_copies_the_version_with_lineage(tracking, spec, station_frame):
     finally:
         mlflow.set_tracking_uri(source)
     assert model.metadata.metadata["forecaster_spec"]["input_sequence_length"] == 8
-    request = {"station": "PUB", "measurements": measurements_from_frame(station_frame.iloc[-8:])}
-    [response] = model.predict([request])
-    assert len(response.co2_ppm) == 4
+    assert len(model.predict(station_frame.iloc[-8:][spec.features])) == 4
 
 
 def test_publish_a_given_version_and_refuse_the_same_server(tracking, spec, station_frame):

@@ -23,7 +23,8 @@ from mlflow import MlflowClient
 from mlflow.exceptions import MlflowException
 from pydantic import BaseModel, Field
 
-from aq_forecasting.registry.schemas import ForecasterSpec, ForecastRequest, measurements_from_frame
+from aq_forecasting.registry.forecaster import MODEL_INPUT
+from aq_forecasting.registry.schemas import ForecasterSpec
 
 CHAMPION = "champion"
 
@@ -112,32 +113,40 @@ def forecast_origins(
     return list(origins[keep])
 
 
-def build_requests(
-    frame: pd.DataFrame, spec: ForecasterSpec, origins: list[pd.Timestamp], station: str
-) -> tuple[list[ForecastRequest], np.ndarray, np.ndarray]:
-    """Requests for ``origins``, the measured targets and the persistence forecasts.
+def build_windows(
+    frame: pd.DataFrame, spec: ForecasterSpec, origins: list[pd.Timestamp]
+) -> tuple[list[pd.DataFrame], np.ndarray, np.ndarray]:
+    """Model inputs for ``origins``, the measured targets and the persistence forecasts.
 
-    Requests carry only the model's features and target: other columns of the processed
-    data are aggregates (e.g. ``ICA`` averaged per bucket) and not valid ``Measurement``s.
+    Each input is what the platform sends (``frame``): the window's step times as index
+    and only the model's features; other columns of the processed data are aggregates
+    (e.g. ``ICA`` averaged per bucket) and not valid ``Measurement`` values.
     """
     grid = frame[[*spec.features, spec.target]].sort_index().asfreq(spec.freq)
     step = pd.Timedelta(spec.freq)
-    requests, truths, persistence = [], [], []
+    windows, truths, persistence = [], [], []
     for origin in origins:
         window = grid.loc[origin - (spec.input_sequence_length - 1) * step : origin]
         future = grid.loc[origin + step : origin + spec.output_sequence_length * step]
-        requests.append(
-            ForecastRequest(station=station, measurements=measurements_from_frame(window))
-        )
+        windows.append(window[spec.features].rename_axis("time"))
         truths.append(future[spec.target].to_numpy(dtype=float))
         persistence.append(np.repeat(float(window[spec.target].iloc[-1]), len(future)))
-    return requests, np.array(truths), np.array(persistence)
+    return windows, np.array(truths), np.array(persistence)
 
 
-def model_forecasts(model, requests: list[ForecastRequest]) -> np.ndarray:
-    """Forecasts (windows × horizons, ppm) of a registered model for ``requests``."""
-    responses = model.predict([request.model_dump() for request in requests])
-    return np.array([response.co2_ppm for response in responses])
+def model_forecasts(model, windows: list[pd.DataFrame]) -> np.ndarray:
+    """Forecasts (windows × horizons, ppm) of a registered model, one call per window."""
+    return np.array([model.predict(window).iloc[:, 0].to_numpy(dtype=float) for window in windows])
+
+
+def check_input(name: str, version: str, model) -> None:
+    """Refuse a version that does not take the ``frame`` input (registered before it)."""
+    found = (model.metadata.metadata or {}).get("model_input")
+    if found != MODEL_INPUT:
+        raise ValueError(
+            f"{name} version {version} takes {found or 'ForecastRequest records'} input, not "
+            f"'{MODEL_INPUT}': retrain it (registered before the platform's frame input)"
+        )
 
 
 def resolve_versions(client: MlflowClient, name: str, rules: PromotionRules):
@@ -181,22 +190,20 @@ def decide(
     return promote, reasons
 
 
-def evaluate_and_promote(
-    name: str, frame: pd.DataFrame, rules: PromotionRules, station: str
-) -> Decision:
+def evaluate_and_promote(name: str, frame: pd.DataFrame, rules: PromotionRules) -> Decision:
     """Compare the candidate with the champion on ``frame`` and move the alias if allowed.
 
     Args:
         name: Registered model name, e.g. ``aq-co2-UTEC``.
         frame: Processed station data (timestamp index, ``Measurement`` columns).
         rules: Promotion settings.
-        station: Station code (copied into the requests).
 
     Returns:
         The decision; also written as tags on the candidate version.
 
     Raises:
-        ValueError: The models disagree on horizons or frequency, the evaluation period
+        ValueError: A version registered before the ``frame`` input, the models disagree
+            on horizons or frequency, the evaluation period
             overlaps a model's training or validation data, or it has no complete window.
     """
     client = MlflowClient()
@@ -205,6 +212,8 @@ def evaluate_and_promote(
         champion = None  # re-evaluating the champion: compare with the baseline only
     versions = [v for v in (candidate, champion) if v is not None]
     models = {v.version: mlflow.pyfunc.load_model(f"models:/{name}/{v.version}") for v in versions}
+    for version, model in models.items():
+        check_input(name, version, model)
     specs = {
         version: ForecasterSpec(**model.metadata.metadata["forecaster_spec"])
         for version, model in models.items()
@@ -236,8 +245,8 @@ def evaluate_and_promote(
     results: dict[str, Scores] = {}
     truths = persistence = None
     for version, model in models.items():
-        requests, truths, persistence = build_requests(frame, specs[version], origins, station)
-        results[version] = scores(model_forecasts(model, requests), truths)
+        windows, truths, persistence = build_windows(frame, specs[version], origins)
+        results[version] = scores(model_forecasts(model, windows), truths)
     persistence_scores = scores(persistence, truths)
 
     champion_scores = results.get(champion.version) if champion else None

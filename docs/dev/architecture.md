@@ -62,24 +62,34 @@ holds the network (weights and how to rebuild it), the scaler fitted on the trai
 split and the settings (`ForecasterSpec`, also stored as model metadata
 `forecaster_spec`), plus the package code (`code_paths`) and pinned requirements.
 
-**Data and model contract** (`aq_forecasting.registry.schemas`, pydantic). These models
-are shared with the platform (infrastructure repository), which keeps their JSON Schema
-(`scripts/export_schemas.py`) and maps its MQTT payload and database columns to them:
+**Contract with the platform.** The platform (`multiRH/mrh_services`) serves several
+projects, so the split is by ownership:
+
+- **The platform** owns what is the same for every project: the forecaster's HTTP
+  endpoints and its `ForecastRequest` / `ForecastResponse`, the model metadata
+  `forecaster_spec` it reads as `ModelSpec` (features, window, horizon, `freq`), model
+  names (`aq-{target}-{station}`), the aliases `challenger` / `champion`, the tags it
+  passes on, and the base image. This project follows it and checks it in CI.
+- **This project** owns its data and model (`aq_forecasting.registry.schemas`, pydantic):
 
 | Model | What it is |
 | --- | --- |
-| `Measurement` | One reading of a station: `timestamp`, `TEM` (°C), `HUM` (%, 0–100), `VOC` (index), `CO2` (ppm), `ICA`; missing values are `None` |
-| `ForecastRequest` | `station` and the last `input_sequence_length` measurements, oldest first, `freq` apart without gaps |
-| `ForecastResponse` | `station`, `horizons` 1…N, `timestamps`, `co2_ppm` |
+| `Measurement` | One reading of a station: `timestamp`, `TEM` (°C), `HUM` (%, 0–100), `VOC` (index), `CO2` (ppm), `ICA`; missing values are `None`. The platform's `projects/aq/project.yaml` declares the same fields, units and ranges |
 | `ForecasterSpec` | Network type and arguments, features, target, window lengths, `freq` |
 
-`predict` is typed with them, so MLflow builds the signature from the pydantic models
-and validates each request before the model runs:
+The model takes the platform's project-neutral **`frame` input** (`MODEL_INPUT=frame`):
+a DataFrame with the step times as index (oldest first, `freq` apart, no gaps) and one
+column per feature. The signature (one double column per feature) lets MLflow refuse a
+missing feature and put the columns in training order; the model then checks the window
+length, the gaps and every row against `Measurement`. The output is one column named
+after the target, indexed by the forecast times. The model metadata `model_input:
+frame` marks the convention; the `promote` step refuses older versions (they took a list
+of request records).
 
 ```python
 model = mlflow.pyfunc.load_model("models:/aq-co2-UTEC@champion")
-[response] = model.predict([{"station": "UTEC", "measurements": last_36_readings}])
-response.co2_ppm        # 12 values in ppm; response.timestamps: when
+window = frame[["TEM", "HUM", "VOC"]].iloc[-36:]   # DatetimeIndex, 15 min apart
+model.predict(window)["CO2"]                      # 12 values in ppm, indexed by time
 ```
 
 Lineage tags on each version: `model_key` (the legacy name with the hyperparameters,
@@ -94,7 +104,7 @@ platform loads `@champion` and needs no redeploy.
 windows of held-out data: from the later `val_end_timestamp` tag of the two (an earlier
 `promotion.eval_start` is refused) to the end of `data.data_path`. Windows are gap-free
 at the models' `freq` (unlike the training sequences, H2), every `promotion.stride`-th
-origin, built as `ForecastRequest`s and run through the registered models, so the
+origin, built as the platform's `frame` inputs and run through the registered models, so the
 errors are in ppm (unlike the training metrics, H1). Rules (`PromotionRules`): beat the
 persistence baseline ("CO2 stays at its last value"), improve the champion's mean MAE by
 `min_improvement`, stay under `max_mae_ppm`. The result (`Decision`) is logged and
@@ -134,9 +144,9 @@ hashes, so models run with the versions they were trained with (the scaler is pi
 It holds no model and no aq_forecasting code: `registry.versions.forecaster_model` is the
 single definition of what a registered model contains, including the package code
 (`code_paths`). CI builds the base image from `mrh_services` at a pinned commit, builds
-this image, loads a model saved by `save_forecaster` inside it without network
-(`scripts/forecaster_image_smoke.py`) and pushes `:<commit>` from `main` only. Requests
-must carry `timestamp` as `datetime` objects: MLflow validates the `list[ForecastRequest]`
-type hint strictly and rejects ISO strings.
+this image and, inside it without network, sends a platform `ForecastRequest` through the
+platform's own generic server code (`Forecaster`, `model_input="frame"`) to a model saved
+by `save_forecaster` (`scripts/forecaster_image_smoke.py --platform`); it pushes
+`:<commit>` from `main` only. A change on either side of the contract fails there.
 - Known violations of these rules in the moved code (H2, H3, M5) are listed in
   [design](design.md#known-issues-and-improvements).

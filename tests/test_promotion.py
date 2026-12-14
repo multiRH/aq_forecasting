@@ -1,5 +1,7 @@
 """Tests for aq_forecasting.registry.promotion and the promote step (synthetic data)."""
 
+from types import SimpleNamespace
+
 import mlflow
 import numpy as np
 import pandas as pd
@@ -83,15 +85,22 @@ def test_forecast_origins_skip_gaps_and_stay_in_the_period(spec, station_frame):
     assert len(origins) == 94 - 14
 
 
-def test_build_requests_returns_targets_and_persistence(spec, station_frame):
+def test_build_windows_returns_platform_frames_targets_and_persistence(spec, station_frame):
     origin = station_frame.index[50]
     processed = station_frame.assign(ICA=1.5)  # averaged per bucket by the prepare step
-    [request], truths, persistence = promotion.build_requests(processed, spec, [origin], "SYN")
-    assert len(request.measurements) == 8
-    assert request.measurements[-1].timestamp == origin
-    assert request.measurements[-1].ICA is None  # not a model input, not passed on
+    [window], truths, persistence = promotion.build_windows(processed, spec, [origin])
+    assert list(window.columns) == spec.features  # ICA and the target are not inputs
+    assert len(window) == 8 and window.index[-1] == origin and window.index.name == "time"
     np.testing.assert_allclose(truths[0], station_frame["CO2"].iloc[51:55])
     np.testing.assert_allclose(persistence[0], [station_frame["CO2"].iloc[50]] * 4)
+
+
+def test_versions_registered_before_the_frame_input_are_refused():
+    old = SimpleNamespace(metadata=SimpleNamespace(metadata={"forecaster_spec": {}}))
+    with pytest.raises(ValueError, match="retrain"):
+        promotion.check_input("aq-co2-OLD", "3", old)
+    new = SimpleNamespace(metadata=SimpleNamespace(metadata={"model_input": "frame"}))
+    promotion.check_input("aq-co2-NEW", "4", new)
 
 
 def test_evaluate_tags_without_moving_the_alias_unless_applied(tracking, spec, station_frame):
@@ -100,7 +109,7 @@ def test_evaluate_tags_without_moving_the_alias_unless_applied(tracking, spec, s
     rules = PromotionRules(beat_persistence=False, stride=8)
     client = MlflowClient()
 
-    dry = promotion.evaluate_and_promote(name, station_frame, rules, "SYN")
+    dry = promotion.evaluate_and_promote(name, station_frame, rules)
     assert dry.promote and not dry.applied and dry.champion is None
     assert dry.windows > 0
     with pytest.raises(mlflow.exceptions.MlflowException):
@@ -108,14 +117,14 @@ def test_evaluate_tags_without_moving_the_alias_unless_applied(tracking, spec, s
     assert client.get_model_version(name, "1").tags["promotion_decision"].startswith("promote")
 
     first = promotion.evaluate_and_promote(
-        name, station_frame, rules.model_copy(update={"apply": True}), "SYN"
+        name, station_frame, rules.model_copy(update={"apply": True})
     )
     assert first.applied
     assert str(client.get_model_version_by_alias(name, "champion").version) == "1"
 
     register(name, spec, station_frame, seed=1)  # version 2, the new challenger
     second = promotion.evaluate_and_promote(
-        name, station_frame, rules.model_copy(update={"apply": True, "min_improvement": 0}), "SYN"
+        name, station_frame, rules.model_copy(update={"apply": True, "min_improvement": 0})
     )
     assert second.candidate == "2" and second.champion == "1"
     assert second.champion_scores is not None
@@ -133,7 +142,7 @@ def test_evaluation_refuses_data_a_model_was_validated_on(tracking, spec, statio
     register(name, spec, station_frame, seed=0)
     rules = PromotionRules(eval_start="2025-07-03 00:00:00")
     with pytest.raises(ValueError, match="trained or validated on"):
-        promotion.evaluate_and_promote(name, station_frame, rules, "SYN")
+        promotion.evaluate_and_promote(name, station_frame, rules)
 
 
 def test_promote_step_runs_from_main(tracking, spec, station_frame, monkeypatch):
