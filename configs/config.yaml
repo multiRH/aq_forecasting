@@ -94,6 +94,13 @@ promotion:
   max_mae_ppm: null       # optional upper limit of the mean MAE
   apply: false            # false: evaluate and tag only; true: move the alias champion
 
+publish:
+  # The publish step copies one model version (weights, scaler, spec, code; ~1 MB) from
+  # this run's MLflow server (the local one) to the platform's server, as challenger.
+  target_uri: null        # e.g. https://mlflow.example.org (credentials in .env)
+  version: null           # local version number; null = the version with alias challenger
+  alias: "challenger"     # alias of the published version on the target
+
 optuna:
   enabled: true
   n_trials: 2

@@ -19,7 +19,7 @@ the known issues; this page is the short map.
 
 ```mermaid
 flowchart LR
-    CLI[python main.py] --> consolidate --> prepare --> optuna --> train --> promote
+    CLI[python main.py] --> consolidate --> prepare --> optuna --> train --> promote --> publish
     consolidate -. "{station}.csv" .-> prepare
     prepare -. "_processed_features.parquet" .-> optuna
     optuna -. "best params" .-> train
@@ -34,6 +34,7 @@ flowchart LR
 | `optuna` | `hyperparameter_optuna.main(config)` | `data.data_path` | `optuna.output_dir/{station}/`, study database |
 | `train` | `train.main(config)` | `data.data_path` | `visualization.plot_dir/`, MLflow run, new version (alias `challenger`) |
 | `promote` | `main.py::run_promote` → `registry.promotion.evaluate_and_promote` | `data.data_path`, the registered versions | `promotion_*` tags; alias `champion` if `promotion.apply` |
+| `publish` | `main.py::run_publish` → `registry.publish.publish_version` | one version on this run's server | a new version on `publish.target_uri`, alias `publish.alias` |
 
 `prepare` runs for every station in `prepare.stations`; `optuna` and `train` run for
 `data.station` (`--station` on the command line).
@@ -99,5 +100,29 @@ persistence baseline ("CO2 stays at its last value"), improve the champion's mea
 `min_improvement`, stay under `max_mae_ppm`. The result (`Decision`) is logged and
 written as `promotion_*` tags on the candidate; only with `promotion.apply: true` is the
 alias moved (tags `promoted_at`, `promoted_from`).
+
+**Two servers** (`publish` step, `aq_forecasting.registry.publish`). The local server
+(started by `main.py`, `mlruns/` + `mlartifacts/` relative to the working directory) keeps
+all experiments, about 26 MB per training run (plots, data copies, the model). The
+platform's server keeps only published versions: `publish_version` downloads one version
+(`publish.version`, or the local `challenger`), logs the folder to a run in the
+experiment `publish_<model>` on `publish.target_uri` through an explicit `MlflowClient`
+(the caller's tracking URI and active experiment stay untouched) and registers it there
+with the alias `publish.alias`. Lineage tags are copied, `promotion_*` tags are not (they
+describe a decision on the source server), and `source_tracking_uri`,
+`source_model_version`, `source_run_id`, `published_at` are added. Promotion then runs
+against the platform (`--mlflow.tracking_uri`), where the forecaster resolves `@champion`.
+
+```mermaid
+flowchart LR
+    subgraph local[Local MLflow]
+        runs[runs, plots, data copies] --- versions[aq-co2-UTEC v1..vN]
+    end
+    subgraph platform[Platform MLflow]
+        published[aq-co2-UTEC v1..vM] --> champion["@champion"]
+    end
+    versions -- "publish (~1 MB)" --> published
+    champion --> forecaster[platform forecaster]
+```
 - Known violations of these rules in the moved code (H2, H3, M5) are listed in
   [design](design.md#known-issues-and-improvements).

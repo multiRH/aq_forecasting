@@ -20,6 +20,12 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
   beats persistence, improves the champion by `promotion.min_improvement` (2 %) and
   stays under `promotion.max_mae_ppm`, and only with `--promotion.apply true`; the
   evaluation is always recorded as `promotion_*` tags on the version.
+- `publish` step (`aq_forecasting.registry.publish`): copies one model version (the local
+  `challenger` or `publish.version`; weights, scaler, spec and code, about 1 MB) from the
+  local MLflow server to the platform's (`publish.target_uri`) as `challenger`, with its
+  lineage tags and `source_*` tags pointing back to the local version and run. Experiments
+  (plots, data copies, about 26 MB per training run) stay local; the user guide explains
+  the workflow, running from the project folder and backing up `mlruns/` and `mlartifacts/`.
 - Model registry for the platform (`aq_forecasting.registry`): `train` registers a
   self-contained MLflow pyfunc (network, fitted scaler, feature settings, package code,
   pinned requirements) as a new version of **one model per station**,
@@ -124,7 +130,7 @@ branch). Add the cost reported by `/cost` in Claude Code if you track it.
 | [#7](https://github.com/multiRH/aq_forecasting/pull/7) `docs/changelog-dates` | 2026-12-10 | 1 | Claude Code (claude-opus-5-5): 4 requests, 1,708 output / 653,589 total tokens |
 | [#8](https://github.com/multiRH/aq_forecasting/pull/8) `feat/codespaces` (Codespaces added, then removed; only the MLflow fix remains) | 2026-12-13 | 6 | Claude Code (claude-opus-5-5; claude-haiku-5-5 for a web-fetch subagent): 72 requests, 53,698 output / 10,434,824 total tokens |
 | [#9](https://github.com/multiRH/aq_forecasting/pull/9) `feat/model-registry` | 2026-12-13 | 4 | Claude Code (claude-opus-5-5): 88 requests, 82,965 output / 20,755,834 total tokens |
-| [#10](https://github.com/multiRH/aq_forecasting/pull/10) `feat/promote-step` | 2026-12-14 | 1 | Claude Code (claude-opus-5-5): 26 requests, 24,452 output / 8,593,991 total tokens |
+| [#10](https://github.com/multiRH/aq_forecasting/pull/10) `feat/promote-step` | 2026-12-14 | 2 | Claude Code (claude-opus-5-5): 56 requests, 55,532 output / 15,822,964 total tokens |
 
 ## [0.1.0] - 2026-12-07
 
