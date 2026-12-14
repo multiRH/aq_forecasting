@@ -8,6 +8,8 @@ uv run python main.py                                   # steps from pipeline.st
 uv run python main.py --steps consolidate prepare       # data only
 uv run python main.py --steps optuna --station PGB --optuna.n_trials 50
 uv run python main.py --steps train --station PGB --logging.level DEBUG
+uv run python main.py --steps promote --station PGB --promotion.apply true
+uv run python main.py --steps publish --station PGB --publish.target_uri https://mlflow.<domain>
 uv run python main.py --config my.yaml --prepare.stations "[PGB, UTEC]"
 ```
 

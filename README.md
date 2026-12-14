@@ -40,13 +40,18 @@ step with commands you can copy and paste. In short:
 4. **Run** ([what each step does](https://multirh.github.io/aq_forecasting/user/use/)):
 
    ```bash
-   uv run python main.py --steps prepare optuna train --station UTEC
+   uv run python main.py --steps prepare optuna train promote --station UTEC
    ```
 
    Progress bars show the steps; plots of forecast against measurement land in
    `plots/`, and a log file in `artifacts/` explains any error. Runs and trained
    models are recorded by a local MLflow server that starts by itself
-   (`mlruns/`, `mlartifacts/`).
+   (`mlruns/`, `mlartifacts/`; run from the project folder and back them up).
+5. **Send the chosen model to the platform** (about 1 MB; experiments stay local):
+
+   ```bash
+   uv run python main.py --steps publish --station UTEC --publish.target_uri https://mlflow.example.org
+   ```
 
 The results are experimental (see the
 [disclaimer](https://multirh.github.io/aq_forecasting/user/disclaimer/)). Unsure
