@@ -20,6 +20,17 @@
     ]
   },
   "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "uv run --project \"$CLAUDE_PROJECT_DIR\" --frozen --no-sync python \"$CLAUDE_PROJECT_DIR/scripts/platform_status.py\" 2>/dev/null || true",
+            "timeout": 45
+          }
+        ]
+      }
+    ],
     "UserPromptSubmit": [
       {
         "hooks": [

@@ -90,4 +90,5 @@ resolve, and clear outputs before committing (outputs can contain station data).
 | `uv run python scripts/check_commit_msg.py FILE` | Conventional Commits check (commit-msg hook) |
 | `uv run python scripts/add_claude_coauthor.py FILE` | Adds the Claude co-author trailer under Claude Code (prepare-commit-msg hook) |
 | `scripts/log_prompt.py` | Claude Code `UserPromptSubmit` hook: appends prompts to `.claude/prompts/` |
+| `uv run python scripts/platform_status.py [--days 14]` | Claude Code `SessionStart` hook: fetches a local clone of the platform repo `mrh_services` (`../mrh_services` or `MRH_SERVICES_DIR`) and lists its recent changes to files shared with this repo |
 | `python setup_project.py REMOTE_URL` | Bootstraps a new project like this one (already done here) |
